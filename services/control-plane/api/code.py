@@ -8,8 +8,8 @@ Endpoints:
   GET    /patches/{proposal_id}   → PatchProposal diff + PR URL + status
   GET    /deployments/{proposal_id} → DeploymentStatus for a proposal
 
-Phase 0 implementation keeps an in-memory job store; Phase 2 wires these to
-the Sentinel / Hypothesis / Patcher / Deployment agents.
+Phase 1 security gate (§21.7):
+  * Mutating endpoints require a Bearer API key (§20 auth)
 """
 
 from __future__ import annotations
@@ -18,6 +18,8 @@ from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
+from deps import get_audit
+from api.auth_deps import require_automation
 from pkg.core.identifiers import new_correlation_id, new_uuid, now_iso
 from pkg.core.models import (
     CodeContext,
@@ -41,7 +43,11 @@ _deployments: dict[str, DeploymentStatus] = {}
 # POST /code/query
 # ---------------------------------------------------------------------------
 @router.post("/code/query", status_code=status.HTTP_202_ACCEPTED)
-async def code_query(body: dict[str, Any]):
+async def code_query(
+    body: dict[str, Any],
+    audit=Depends(get_audit),
+    _key=Depends(require_automation),
+):
     """Body: { "query", "repository?" } → CodeContext job.
 
     Accepts a code-intelligence query and returns a context id the caller can
@@ -64,6 +70,23 @@ async def code_query(body: dict[str, Any]):
         timestamp=now_iso(),
     )
     _contexts[context.id] = context
+
+    from pkg.core.identifiers import new_uuid as _new_uuid
+    from pkg.audit.writer import AuditEntry
+
+    audit.write(
+        AuditEntry(
+            id=_new_uuid(),
+            timestamp=now_iso(),
+            actor=body.get("source_agent", "sentinel"),
+            action="code.query",
+            target=context.id,
+            result="accepted",
+            correlation_id=context.correlation_id,
+            details={"query": query, "repository": repository},
+        )
+    )
+
     return {
         "id": context.id,
         "correlation_id": context.correlation_id,
@@ -102,12 +125,37 @@ async def list_hypotheses(campaign_id: Optional[str] = Query(None)):
 # POST /hypotheses  (used internally by Hypothesis agent; exposed for tests)
 # ---------------------------------------------------------------------------
 @router.post("/hypotheses", status_code=status.HTTP_201_CREATED)
-async def create_hypothesis(body: dict[str, Any]):
+async def create_hypothesis(
+    body: dict[str, Any],
+    audit=Depends(get_audit),
+    _key=Depends(require_automation),
+):
     try:
         hypothesis = VulnerabilityHypothesis(**body)
     except Exception as exc:  # pydantic validation
         raise HTTPException(status_code=400, detail=f"invalid hypothesis: {exc}") from exc
     _hypotheses[hypothesis.hypothesis_id] = hypothesis
+
+    from pkg.core.identifiers import new_uuid as _new_uuid
+    from pkg.audit.writer import AuditEntry
+
+    audit.write(
+        AuditEntry(
+            id=_new_uuid(),
+            timestamp=now_iso(),
+            actor=hypothesis.source_agent,
+            action="hypothesis.create",
+            target=hypothesis.hypothesis_id,
+            result="created",
+            correlation_id=hypothesis.correlation_id,
+            details={
+                "campaign_id": hypothesis.campaign_id,
+                "title": hypothesis.title,
+                "severity": hypothesis.severity,
+                "status": hypothesis.status,
+            },
+        )
+    )
     return hypothesis.model_dump(mode="json", exclude_none=True)
 
 
@@ -137,7 +185,11 @@ async def get_patch(proposal_id: str):
 # POST /patches  (used internally by Patcher agent; exposed for tests)
 # ---------------------------------------------------------------------------
 @router.post("/patches", status_code=status.HTTP_201_CREATED)
-async def create_patch(body: dict[str, Any]):
+async def create_patch(
+    body: dict[str, Any],
+    audit=Depends(get_audit),
+    _key=Depends(require_automation),
+):
     try:
         patch = PatchProposal(**body)
     except Exception as exc:
@@ -150,6 +202,27 @@ async def create_patch(body: dict[str, Any]):
         correlation_id=patch.correlation_id,
         proposal_id=patch.proposal_id,
         timestamp=now_iso(),
+    )
+
+    from pkg.audit.writer import AuditEntry
+
+    audit.write(
+        AuditEntry(
+            id=new_uuid(),
+            timestamp=now_iso(),
+            actor=patch.source_agent,
+            action="patch.create",
+            target=patch.proposal_id,
+            result="created",
+            correlation_id=patch.correlation_id,
+            details={
+                "campaign_id": patch.campaign_id,
+                "hypothesis_id": patch.hypothesis_id,
+                "title": patch.title,
+                "risk_level": patch.risk_level,
+                "status": patch.status,
+            },
+        )
     )
     return patch.model_dump(mode="json", exclude_none=True)
 

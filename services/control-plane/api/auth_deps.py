@@ -1,0 +1,74 @@
+"""FastAPI auth dependencies for the control plane (§20 auth).
+
+Mutating endpoints require a Bearer API key with the ``automation`` or ``*``
+scope. Read endpoints accept any valid key. Secrets come from env vars
+(KORISEC_API_KEY, KORISEC_API_KEYS) — never committed (§13.6).
+"""
+
+from __future__ import annotations
+
+from typing import Optional
+
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+
+from deps import get_auth
+from pkg.auth.api_key import constant_time_compare
+
+bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def _extract_key(
+    credentials: Optional[HTTPAuthorizationCredentials],
+) -> Optional[str]:
+    if credentials is None:
+        return None
+    if constant_time_compare(credentials.scheme.strip().lower(), "bearer"):
+        return credentials.credentials
+    return None
+
+
+def require_scope(required_scope: str = "automation"):
+    """Return a FastAPI dependency validating a Bearer API key."""
+
+    async def dependency(
+        credentials: Optional[HTTPAuthorizationCredentials] = Depends(
+            bearer_scheme
+        ),
+    ):
+        store = get_auth()
+        key_value = _extract_key(credentials)
+        if key_value is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="missing or invalid Authorization header",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        api_key = store.lookup(key_value)
+        if api_key is None or not constant_time_compare(
+            api_key.key, key_value
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="invalid API key",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        if not api_key.has_scope(required_scope):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"API key lacks required scope: {required_scope}",
+            )
+        return api_key
+
+    return dependency
+
+
+require_automation = require_scope("automation")
+require_admin = require_scope("*")
+
+__all__ = [
+    "bearer_scheme",
+    "require_scope",
+    "require_automation",
+    "require_admin",
+]

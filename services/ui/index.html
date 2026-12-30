@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KoriSec — Defense Agentic Swarm</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0b0f19; color: #e8eaed; }
+  header { background: #121826; border-bottom: 1px solid #2a3345; padding: 1rem 2rem; display: flex; align-items: center; gap: 1rem; }
+  .logo { font-weight: 700; font-size: 1.25rem; letter-spacing: -0.5px; color: #38bdf8; }
+  .badge { background: #22c55e; color: #000; font-size: 0.7rem; padding: 2px 6px; border-radius: 3px; margin-left: 6px; }
+  main { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; padding: 1rem; max-width: 1400px; margin: 0 auto; }
+  .card { background: #121826; border: 1px solid #2a3345; border-radius: 8px; padding: 1rem; }
+  .card-full { grid-column: span 4; }
+  .card h2 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; color: #94a3b8; margin-bottom: 0.75rem; display: flex; justify-content: space-between; align-items: center; }
+  .card h2 .count { font-size: 0.8rem; color: #38bdf8; }
+  .stat { font-size: 2.5rem; font-weight: 700; color: #f8fafc; margin-bottom: 0.25rem; }
+  .stat-sub { font-size: 0.85rem; color: #94a3b8; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  th { text-align: left; color: #94a3b8; padding: 0.5rem; border-bottom: 1px solid #2a3345; }
+  td { padding: 0.5rem; border-bottom: 1px solid #1e293b; }
+  tr:hover { background: #1e293b; }
+  .sev-critical { color: #f87171; font-weight: 700; }
+  .sev-high { color: #fb923c; font-weight: 700; }
+  .sev-medium { color: #fbbf24; font-weight: 700; }
+  .sev-low { color: #4ade80; font-weight: 700; }
+  .status-active { color: #22c55e; }
+  .status-contained { color: #38bdf8; }
+  .status-remediated { color: #a78bfa; }
+  .status-false_positive { color: #94a3b8; }
+  .btn { background: #38bdf8; color: #000; border: none; padding: 0.5rem 1rem; border-radius: 4px; cursor: pointer; font-weight: 600; font-size: 0.85rem; }
+  .btn:hover { background: #7dd3fc; }
+  .btn-danger { background: #f87171; }
+  .btn-danger:hover { background: #fca5a5; }
+  .btn-secondary { background: #334155; color: #e8eaed; }
+  .btn-secondary:hover { background: #475569; }
+  .actions-panel { max-width: 600px; margin: 0 auto; }
+  .form-group { margin-bottom: 0.75rem; }
+  .form-group label { display: block; font-size: 0.8rem; color: #94a3b8; margin-bottom: 0.25rem; }
+  .form-group input, .form-group select { width: 100%; background: #0f172a; border: 1px solid #334155; color: #e8eaed; padding: 0.5rem; border-radius: 4px; }
+  .muted { color: #64748b; font-size: 0.8rem; }
+  .api-base { font-family: monospace; font-size: 0.75rem; color: #94a3b8; }
+  .alert-banner { background: #7f1d1d; color: #fecaca; padding: 0.75rem 1rem; border-radius: 4px; margin-bottom: 1rem; border: 1px solid #991b1b; display: none; }
+  .alert-banner.show { display: block; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">KoriSec <span class="badge">v0.1.0</span></div>
+  <div style="margin-left:auto; font-size:0.8rem; color:#94a3b8;">
+    <span id="apiStatus" style="color:#22c55e;">●</span> <span id="apiStatusText">Control plane connected</span>
+  </div>
+</header>
+
+<div class="alert-banner" id="fightModeBanner">
+  <strong>FIGHT MODE ACTIVE</strong> — Higher autonomy and adjusted approval thresholds. <span id="fightModeReason"></span>
+</div>
+
+<main>
+  <div class="card card-full">
+    <h2>Campaigns <span class="count" id="campaignCount">0</span></h2>
+    <table id="campaignsTable">
+      <thead><tr><th>Campaign ID</th><th>Severity</th><th>Status</th><th>Tactics</th><th>Summary</th><th>Approvals</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div class="card card-full actions-panel">
+    <h2>Defense Actions <span class="count" id="actionCount">0</span></h2>
+    <div class="form-group">
+      <label>Submit Defense Action</label>
+      <input type="text" id="actActionType" placeholder="action type (ip_block, rate_limit_update, …)">
+    </div>
+    <div class="form-group">
+      <label>Campaign ID</label>
+      <input type="text" id="actCampaignId" placeholder="campaign id">
+    </div>
+    <div class="form-group">
+      <label>Parameters (JSON)</label>
+      <input type="text" id="actParams" placeholder='{"ip":"1.2.3.4"}' value='{"ip":"1.2.3.4"}'>
+    </div>
+    <button class="btn" onclick="submitAction()">Submit Action</button>
+    <div id="actionResult" class="muted" style="margin-top:0.5rem;"></div>
+  </div>
+
+  <div class="card card-full">
+    <h2>Policy &amp; Fight Mode <span class="count" id="policyCount">0</span></h2>
+    <div style="display:flex; gap:1rem; align-items:center; margin-bottom:1rem;">
+      <label style="font-size:0.85rem; color:#94a3b8;">Fight Mode:</label>
+      <select id="fightModeSelect" onchange="toggleFightMode()">
+        <option value="off">Off</option>
+        <option value="on">On</option>
+      </select>
+      <input type="text" id="fightModeReason" placeholder="Reason (optional)" style="width:200px;">
+      <button class="btn btn-secondary" onclick="applyFightMode()">Apply</button>
+    </div>
+    <table id="policyTable">
+      <thead><tr><th>Action Type</th><th>Environment</th><th>Autonomy</th><th>Max Scope</th><th>Approval</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Agents</h2>
+    <table id="agentsTable">
+      <thead><tr><th>Agent ID</th><th>Role</th><th>Status</th><th>Last Heartbeat</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Audit (recent)</h2>
+    <table id="auditTable">
+      <thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Result</th><th>Details</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</main>
+
+<script>
+const API_BASE = document.location.origin;
+
+async function fetchJson(path, opts = {}) {
+  const res = await fetch(`${API_BASE}${path}`, {
+    headers: { 'Content-Type': 'application/json', ...opts.headers },
+    ...opts,
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+async function loadCampaigns() {
+  try {
+    const data = await fetchJson('/campaigns');
+    const tbody = document.querySelector('#campaignsTable tbody');
+    tbody.innerHTML = '';
+    document.getElementById('campaignCount').textContent = data.count;
+    for (const c of data.campaigns) {
+      const tr = document.createElement('tr');
+      const sevClass = 'sev-' + (c.severity || 'low');
+      const statusClass = 'status-' + (c.status || 'active');
+      tr.innerHTML = `
+        <td><code>${(c.campaign_id||'').slice(0,8)}</code></td>
+        <td class="${sevClass}">${c.severity}</td>
+        <td class="${statusClass}">${c.status}</td>
+        <td>${(c.tactics||[]).join(', ')}</td>
+        <td>${c.summary}</td>
+        <td>${c.human_approval_required ? '<span style="color:#fb923c">REQUIRED</span>' : '—'}</td>
+      `;
+      tbody.appendChild(tr);
+    }
+  } catch (e) { console.error('loadCampaigns', e); }
+}
+
+async function loadActions() {
+  try {
+    const data = await fetchJson('/actions?status=pending');
+    document.getElementById('actionCount').textContent = data.count;
+  } catch (e) { console.error('loadActions', e); }
+}
+
+async function loadPolicy() {
+  try {
+    const data = await fetchJson('/policy');
+    const tbody = document.querySelector('#policyTable tbody');
+    tbody.innerHTML = '';
+    document.getElementById('policyCount').textContent = data.rules.length;
+    document.getElementById('fightModeBanner').classList.toggle('show', data.fight_mode.enabled);
+    document.getElementById('fightModeReason').textContent = data.fight_mode.reason || '';
+    document.getElementById('fightModeSelect').value = data.fight_mode.enabled ? 'on' : 'off';
+    for (const r of data.rules) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${r.action_type}</td>
+        <td>${r.environment}</td>
+        <td>${r.autonomy}</td>
+        <td>${r.max_scope || '—'}</td>
+        <td>${r.requires_approval ? 'yes' : 'no'}</td>
+      `;
+      tbody.appendChild(tr);
+    }
+  } catch (e) { console.error('loadPolicy', e); }
+}
+
+async function loadAgents() {
+  try {
+    const data = await fetchJson('/agents');
+    const tbody = document.querySelector('#agentsTable tbody');
+    tbody.innerHTML = '';
+    for (const a of data.agents) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><code>${(a.agent_id||'').slice(0,8)}</code></td>
+        <td>${a.role}</td>
+        <td class="status-active">${a.status}</td>
+        <td>${a.last_heartbeat || '—'}</td>
+      `;
+      tbody.appendChild(tr);
+    }
+  } catch (e) { console.error('loadAgents', e); }
+}
+
+async function loadAudit() {
+  try {
+    const data = await fetchJson('/audit');
+    const tbody = document.querySelector('#auditTable tbody');
+    tbody.innerHTML = '';
+    for (const e of (data.audit||[]).slice(0, 10)) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${(e.timestamp||'').slice(11,19)}</td>
+        <td>${e.actor}</td>
+        <td>${e.action}</td>
+        <td>${e.result}</td>
+        <td>${JSON.stringify(e.details||{}).slice(0,80)}</td>
+      `;
+      tbody.appendChild(tr);
+    }
+  } catch (e) { console.error('loadAudit', e); }
+}
+
+async function submitAction() {
+  const actType = document.getElementById('actActionType').value;
+  const campId = document.getElementById('actCampaignId').value;
+  const params = document.getElementById('actParams').value;
+  const resultEl = document.getElementById('actionResult');
+  try {
+    const res = await fetchJson('/actions', {
+      method: 'POST',
+      body: JSON.stringify({
+        source_agent: 'ui',
+        campaign_id: campId,
+        action_type: actType,
+        parameters: JSON.parse(params || '{}'),
+      }),
+    });
+    resultEl.textContent = `Submitted: ${res.status} — ${res.reason}`;
+    resultEl.style.color = '#22c55e';
+    loadActions();
+  } catch (e) {
+    resultEl.textContent = `Error: ${e.message}`;
+    resultEl.style.color = '#f87171';
+  }
+}
+
+async function toggleFightMode() {
+  const select = document.getElementById('fightModeSelect');
+  const reason = document.getElementById('fightModeReason').value;
+  const enable = select.value === 'on';
+  try {
+    await fetchJson('/fight-mode', {
+      method: 'POST',
+      body: JSON.stringify({ enable, duration_minutes: 120, reason, source_agent: 'ui' }),
+    });
+    loadPolicy();
+  } catch (e) {
+    alert('Failed to toggle Fight Mode: ' + e.message);
+  }
+}
+
+async function applyFightMode() {
+  await toggleFightMode();
+}
+
+async function poll() {
+  await Promise.allSettled([
+    loadCampaigns(),
+    loadActions(),
+    loadPolicy(),
+    loadAgents(),
+    loadAudit(),
+  ]);
+}
+
+// Connect to SSE stream for real-time campaign updates
+function connectSSE() {
+  try {
+    const es = new EventSource(`${API_BASE}/stream/campaigns`);
+    es.onmessage = (e) => {
+      const data = JSON.parse(e.data);
+      if (data.type === 'campaign.update') poll();
+    };
+    es.onerror = () => { es.close(); setTimeout(connectSSE, 5000); };
+  } catch (e) {
+    setTimeout(connectSSE, 5000);
+  }
+}
+
+// API health check
+async function checkHealth() {
+  try {
+    const res = await fetch(`${API_BASE}/health`);
+    document.getElementById('apiStatus').style.color = res.ok ? '#22c55e' : '#f87171';
+    document.getElementById('apiStatusText').textContent = res.ok ? 'Control plane connected' : 'Control plane unreachable';
+  } catch (e) {
+    document.getElementById('apiStatus').style.color = '#f87171';
+    document.getElementById('apiStatusText').textContent = 'Control plane unreachable';
+  }
+}
+
+setInterval(checkHealth, 10000);
+setInterval(poll, 5000);
+checkHealth();
+poll();
+connectSSE();
+</script>
+</body>
+</html>
