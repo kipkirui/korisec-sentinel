@@ -2,12 +2,10 @@
 
 Run a single role:
 
-    AGENT_ROLE=sensor python -m agents
-    AGENT_ROLE=analyst python -m agents
-    AGENT_ROLE=blocker python -m agents
-    AGENT_ROLE=deceptor python -m agents
-    AGENT_ROLE=notifier python -m agents
-    AGENT_ROLE=orchestrator python -m agents
+    AGENT_ROLE=sentinel python -m agents
+    AGENT_ROLE=hypothesis python -m agents
+    AGENT_ROLE=patcher python -m agents
+    AGENT_ROLE=deployment python -m agents
 
 §19.3: `AGENT_ROLE` env selects the role; `korisec-agent-worker` container
 scales horizontally with this variable.
@@ -28,6 +26,10 @@ from agents.blocker import BlockerAgent
 from agents.deceptor import DeceptorAgent
 from agents.notifier import NotifierAgent
 from agents.orchestrator import OrchestratorAgent
+from agents.sentinel import SentinelAgent
+from agents.hypothesis import HypothesisAgent
+from agents.patcher import PatcherAgent
+from agents.deployment import DeploymentAgent
 
 ROLE_CLASSES: dict[str, type[AgentBase]] = {
     "sensor": SensorAgent,
@@ -36,6 +38,10 @@ ROLE_CLASSES: dict[str, type[AgentBase]] = {
     "deceptor": DeceptorAgent,
     "notifier": NotifierAgent,
     "orchestrator": OrchestratorAgent,
+    "sentinel": SentinelAgent,
+    "hypothesis": HypothesisAgent,
+    "patcher": PatcherAgent,
+    "deployment": DeploymentAgent,
 }
 
 

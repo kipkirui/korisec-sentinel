@@ -10,6 +10,9 @@ Endpoints:
 
 Phase 1 security gate (§21.7):
   * Mutating endpoints require a Bearer API key (§20 auth)
+
+Phase 2: Mutating endpoints publish to the event bus so the Sentinel /
+Hypothesis / Patcher / Deployment agents can consume the work.
 """
 
 from __future__ import annotations
@@ -18,8 +21,9 @@ from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
-from deps import get_audit
+from deps import get_audit, get_bus
 from api.auth_deps import require_automation
+from pkg.core.bus import Event
 from pkg.core.identifiers import new_correlation_id, new_uuid, now_iso
 from pkg.core.models import (
     CodeContext,
@@ -27,6 +31,8 @@ from pkg.core.models import (
     PatchProposal,
     VulnerabilityHypothesis,
 )
+from pkg.core.validation import SchemaError, validate_instance
+from pkg.bus import publish_validated
 
 router = APIRouter()
 
@@ -45,14 +51,15 @@ _deployments: dict[str, DeploymentStatus] = {}
 @router.post("/code/query", status_code=status.HTTP_202_ACCEPTED)
 async def code_query(
     body: dict[str, Any],
+    bus=Depends(get_bus),
     audit=Depends(get_audit),
     _key=Depends(require_automation),
 ):
     """Body: { "query", "repository?" } → CodeContext job.
 
-    Accepts a code-intelligence query and returns a context id the caller can
-    poll at GET /code/context/{id}. The actual Sentinel indexing/run happens
-    in Phase 2.
+    Accepts a code-intelligence query, publishes a code.query event to the bus
+    for the Sentinel agent, and returns a context id the caller can poll at
+    GET /code/context/{id}.
     """
     query = body.get("query")
     repository = body.get("repository")
@@ -63,13 +70,24 @@ async def code_query(
 
     context = CodeContext(
         id=new_uuid(),
-        source_agent="sentinel",
+        source_agent="control-plane",
         correlation_id=new_correlation_id(),
         query=query,
         repository=repository,
         timestamp=now_iso(),
     )
     _contexts[context.id] = context
+
+    # Publish to the bus for the Sentinel agent (§20.8, Phase 2).
+    bus_event = Event(
+        topic="code.queries",
+        payload=context.model_dump(mode="json", exclude_none=True),
+        correlation_id=context.correlation_id,
+    )
+    try:
+        publish_validated(bus, bus_event)
+    except SchemaError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     from pkg.core.identifiers import new_uuid as _new_uuid
     from pkg.audit.writer import AuditEntry
@@ -127,6 +145,7 @@ async def list_hypotheses(campaign_id: Optional[str] = Query(None)):
 @router.post("/hypotheses", status_code=status.HTTP_201_CREATED)
 async def create_hypothesis(
     body: dict[str, Any],
+    bus=Depends(get_bus),
     audit=Depends(get_audit),
     _key=Depends(require_automation),
 ):
@@ -135,6 +154,17 @@ async def create_hypothesis(
     except Exception as exc:  # pydantic validation
         raise HTTPException(status_code=400, detail=f"invalid hypothesis: {exc}") from exc
     _hypotheses[hypothesis.hypothesis_id] = hypothesis
+
+    # Publish to the bus for the Patcher agent (§20.8, Phase 2).
+    bus_event = Event(
+        topic="vulnerability-hypotheses",
+        payload=hypothesis.model_dump(mode="json", exclude_none=True),
+        correlation_id=hypothesis.correlation_id,
+    )
+    try:
+        publish_validated(bus, bus_event)
+    except SchemaError:
+        pass  # bus best-effort
 
     from pkg.core.identifiers import new_uuid as _new_uuid
     from pkg.audit.writer import AuditEntry
@@ -187,6 +217,7 @@ async def get_patch(proposal_id: str):
 @router.post("/patches", status_code=status.HTTP_201_CREATED)
 async def create_patch(
     body: dict[str, Any],
+    bus=Depends(get_bus),
     audit=Depends(get_audit),
     _key=Depends(require_automation),
 ):
@@ -203,6 +234,17 @@ async def create_patch(
         proposal_id=patch.proposal_id,
         timestamp=now_iso(),
     )
+
+    # Publish to the bus for the Deployment agent (§20.8, Phase 2).
+    bus_event = Event(
+        topic="patch-proposals",
+        payload=patch.model_dump(mode="json", exclude_none=True),
+        correlation_id=patch.correlation_id,
+    )
+    try:
+        publish_validated(bus, bus_event)
+    except SchemaError:
+        pass  # bus best-effort
 
     from pkg.audit.writer import AuditEntry
 
