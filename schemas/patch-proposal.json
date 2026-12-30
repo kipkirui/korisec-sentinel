@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://korisec.com/schemas/patch-proposal.json",
+  "title": "PatchProposal",
+  "type": "object",
+  "required": ["id", "timestamp", "source_agent", "correlation_id", "proposal_id", "hypothesis_id", "campaign_id", "title", "status"],
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "source_agent": { "type": "string" },
+    "correlation_id": { "type": "string", "format": "uuid" },
+    "tenant_id": { "type": "string" },
+    "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+    "version": { "type": "string" },
+    "proposal_id": { "type": "string", "format": "uuid" },
+    "hypothesis_id": { "type": "string", "format": "uuid" },
+    "campaign_id": { "type": "string", "format": "uuid" },
+    "title": { "type": "string" },
+    "description": { "type": "string" },
+    "branch_name": { "type": "string" },
+    "files_changed": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": { "type": "string" },
+          "diff": { "type": "string" },
+          "change_type": { "type": "string", "enum": ["add", "modify", "delete"] }
+        }
+      }
+    },
+    "tests_added": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": { "type": "string" },
+          "description": { "type": "string" }
+        }
+      }
+    },
+    "risk_level": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+    "requires_human_review": { "type": "boolean" },
+    "status": {
+      "type": "string",
+      "enum": ["draft", "pr_opened", "ci_passed", "canary", "production", "rolled_back"]
+    }
+  },
+  "additionalProperties": false
+}

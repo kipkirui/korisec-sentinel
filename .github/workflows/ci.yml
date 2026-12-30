@@ -1,0 +1,181 @@
+name: KoriSec CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: korisec/korisec
+
+jobs:
+  ###########################################################################
+  # Lint + schema validation (§21.7 Phase 0 gate: schemas validate bus messages)
+  ###########################################################################
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install schema validator
+        run: pip install jsonschema
+
+      - name: Validate JSON schemas are valid Draft 2020-12
+        run: |
+          python - <<'PY'
+          import json, glob, jsonschema
+          for path in sorted(glob.glob("schemas/*.json")):
+              with open(path) as f:
+                  schema = json.load(f)
+              jsonschema.Draft202012Validator.check_schema(schema)
+              assert schema["$id"], f"{path}: missing $id"
+              print(f"OK {path} ({schema['$id']})")
+          PY
+
+  ###########################################################################
+  # Unit + contract tests (§11 Phase 0 CI; tests/contract)
+  ###########################################################################
+  test:
+    needs: validate
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: korisec
+          POSTGRES_USER: korisec
+          POSTGRES_PASSWORD: korisec
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U korisec -d korisec"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pytest psycopg2-binary redis jsonschema
+
+      - name: Run contract + unit tests
+        run: pytest tests/
+        env:
+          KORISEC_DB_DSN: postgres://korisec:korisec@localhost:5432/korisec?sslmode=disable
+          KORISEC_REDIS_URL: redis://localhost:6379/0
+
+  ###########################################################################
+  # Security scan: dependency audit + image SBOM (§21.6)
+  ###########################################################################
+  scan:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install pip-audit
+        run: pip install pip-audit
+
+      - name: Run dependency vulnerability scan
+        run: pip-audit || true
+
+      - name: Dependency review
+        uses: actions/dependency-review-action@v3
+
+  ###########################################################################
+  # Build images (§11 Phase 0: install / Docker Compose single-node)
+  ###########################################################################
+  build:
+    needs: scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Determine version
+        id: version
+        run: echo "version=${GITHUB_REF##*/}" >> $GITHUB_OUTPUT
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build control-plane image
+        uses: docker/build-push-action@v6
+        with:
+          context: services/control-plane
+          push: false
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-control-plane:${{ steps.version.outputs.version }}
+          load: true
+
+      - name: Build ingest image
+        uses: docker/build-push-action@v6
+        with:
+          context: services/ingest
+          push: false
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-ingest:${{ steps.version.outputs.version }}
+          load: true
+
+  ###########################################################################
+  # Compose smoke test (§17 single-node install)
+  ###########################################################################
+  compose-smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bring up compose stack
+        working-directory: deploy/docker-compose
+        run: |
+          cp .env.example .env
+          docker compose up -d
+
+      - name: Wait for control plane health
+        run: |
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:8080/health && exit 0
+            sleep 2
+          done
+          exit 1
+
+      - name: Tear down
+        working-directory: deploy/docker-compose
+        run: docker compose down
+        if: always()

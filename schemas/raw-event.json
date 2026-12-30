@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://korisec.com/schemas/raw-event.json",
+  "title": "RawEvent",
+  "type": "object",
+  "required": ["id", "timestamp", "source_agent", "correlation_id", "event_type", "normalized"],
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "source_agent": { "type": "string" },
+    "correlation_id": { "type": "string", "format": "uuid" },
+    "tenant_id": { "type": "string" },
+    "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+    "version": { "type": "string" },
+    "event_type": {
+      "type": "string",
+      "enum": ["AuthAttempt", "TrafficAnomaly", "FingerprintSeen", "EndpointProbe", "RateLimitHit", "Other"]
+    },
+    "raw": { "type": "object" },
+    "normalized": {
+      "type": "object",
+      "required": ["endpoint", "timestamp_observed"],
+      "properties": {
+        "ip": { "type": "string" },
+        "asn": { "type": "integer" },
+        "geo": {
+          "type": "object",
+          "properties": {
+            "country": { "type": "string" },
+            "city": { "type": "string" }
+          }
+        },
+        "is_tor": { "type": "boolean" },
+        "is_residential_proxy": { "type": "boolean" },
+        "is_vpn": { "type": "boolean" },
+        "user_agent": { "type": "string" },
+        "tls_fingerprint": { "type": "string" },
+        "fingerprint_hash": { "type": "string" },
+        "endpoint": { "type": "string" },
+        "method": { "type": "string" },
+        "user_id_or_identifier": { "type": ["string", "null"] },
+        "success": { "type": "boolean" },
+        "status_code": { "type": "integer" },
+        "additional_headers": { "type": "object" },
+        "timestamp_observed": { "type": "string", "format": "date-time" }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": false
+}

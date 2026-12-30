@@ -1,0 +1,165 @@
+# KoriSec — Docker Compose skeleton (Phase 0–1 single-node stack)
+# See project_plan.md §19.3 "Runtime processes (Docker Compose v1)"
+#
+#   cd deploy/docker-compose
+#   cp .env.example .env   # then fill in secrets
+#   docker compose up -d
+#
+# App service images are placeholders until Phase 0 Dockerfiles land in
+# services/* and agents/*. Build contexts point at those directories.
+
+version: "3.8"
+
+services:
+  ###########################################################################
+  # Shared infrastructure
+  ###########################################################################
+  postgres:
+    image: postgres:15-alpine
+    container_name: korisec-postgres
+    environment:
+      POSTGRES_DB: ${KORISEC_POSTGRES_DB:-korisec}
+      POSTGRES_USER: ${KORISEC_POSTGRES_USER:-korisec}
+      POSTGRES_PASSWORD_FILE: /run/secrets/korisec_postgres_password
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - korisec
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U korisec -d korisec"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    secrets:
+      - korisec_postgres_password
+
+  redis:
+    image: redis:7-alpine
+    container_name: korisec-redis
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    volumes:
+      - redisdata:/data
+    networks:
+      - korisec
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  ###########################################################################
+  # KoriSec control plane services
+  ###########################################################################
+  control-plane:
+    build:
+      context: ../../services/control-plane
+      dockerfile: Dockerfile
+    container_name: korisec-control-plane
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      KORISEC_DB_DSN: "postgres://korisec:${KORISEC_POSTGRES_PASSWORD}@postgres:5432/korisec?sslmode=disable"
+      KORISEC_REDIS_URL: redis://redis:6379/0
+      KORISEC_API_KEY_FILE: /run/secrets/korisec_api_key
+      KORISEC_POLICY_DIR: /etc/korisec/policy
+    networks:
+      - korisec
+    ports:
+      - "8080:8080"
+    secrets:
+      - korisec_postgres_password
+      - korisec_api_key
+
+  ingest:
+    build:
+      context: ../../services/ingest
+      dockerfile: Dockerfile
+    container_name: korisec-ingest
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      KORISEC_REDIS_URL: redis://redis:6379/0
+      KORISEC_API_BASE: http://control-plane:8080
+      KORISEC_INGEST_LISTEN: 0.0.0.0:8081
+      KORISEC_INGEST_AUTH: required
+    networks:
+      - korisec
+    ports:
+      - "8081:8081"
+
+  llm-router:
+    image: ghcr.io/korisec/llm-router:placeholder
+    container_name: korisec-llm-router
+    environment:
+      LLM_ROUTER_MASTER_KEY_FILE: /run/secrets/llm_router_master_key
+      LLM_ROUTER_PRIMARY: western
+      LLM_ROUTER_FAILOVER: chinese,local
+    networks:
+      - korisec
+    ports:
+      - "4000:4000"
+    secrets:
+      - llm_router_master_key
+
+  agent-worker:
+    build:
+      context: ../../agents
+      dockerfile: Dockerfile
+    container_name: korisec-agent-worker
+    environment:
+      AGENT_ROLE: ${KORISEC_AGENT_ROLE:-sensor}
+      KORISEC_REDIS_URL: redis://redis:6379/0
+      KORISEC_API_BASE: http://control-plane:8080
+    depends_on:
+      redis:
+        condition: service_healthy
+      control-plane:
+        condition: service_started
+    networks:
+      - korisec
+    deploy:
+      replicas: 1
+    secrets:
+      - korisec_api_key
+
+  ui:
+    build:
+      context: ../../services/ui
+      dockerfile: Dockerfile
+    container_name: korisec-ui
+    environment:
+      KORISEC_API_BASE: http://control-plane:8080
+    networks:
+      - korisec
+    ports:
+      - "80:80"
+
+  honeypot:
+    image: ghcr.io/korisec/honeypot:placeholder
+    container_name: korisec-honeypot
+    environment:
+      HONEYPOT_LISTEN: 0.0.0.0:8082
+    networks:
+      - korisec
+    ports:
+      - "8082:8082"
+
+networks:
+  korisec:
+    driver: bridge
+
+volumes:
+  pgdata:
+  redisdata:
+
+secrets:
+  korisec_postgres_password:
+    file: .secrets/korisec_postgres_password
+  korisec_api_key:
+    file: .secrets/korisec_api_key
+  llm_router_master_key:
+    file: .secrets/llm_router_master_key

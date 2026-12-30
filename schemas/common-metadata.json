@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://korisec.com/schemas/common-metadata.json",
+  "title": "CommonMetadata",
+  "type": "object",
+  "required": ["id", "timestamp", "source_agent", "correlation_id"],
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "source_agent": { "type": "string" },
+    "correlation_id": { "type": "string", "format": "uuid" },
+    "tenant_id": { "type": "string" },
+    "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+    "version": { "type": "string", "default": "1.0" }
+  },
+  "additionalProperties": false
+}

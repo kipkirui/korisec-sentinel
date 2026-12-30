@@ -1,0 +1,121 @@
+# KoriSec — single-file install config template
+# Copy this file to korisec.yaml and adjust for your environment.
+# See project_plan.md §17 (Deployment and self-hosting) and §19.4
+# (Configuration and secrets).
+
+# ---------------------------------------------------------------------------
+# Deployment profile: compose | kubernetes | air-gapped
+# ---------------------------------------------------------------------------
+profile: compose
+
+# ---------------------------------------------------------------------------
+# Repos / apps KoriSec protects
+# ---------------------------------------------------------------------------
+repos:
+  - name: myapp
+    url: git@github.com:org/myapp.git
+    branches:
+      - main
+    read_only: true            # Sentinel indexes; Patcher works in sandbox branches
+
+# ---------------------------------------------------------------------------
+# Integrations (plugins under integrations/)
+# ---------------------------------------------------------------------------
+integrations:
+  waf:
+    provider: coraza           # cloudflare | coraza | aws_waf | fastly
+    enabled: true
+  identity:
+    provider: keycloak         # supabase | auth0 | keycloak | firebase | custom_jwt
+    oidc_issuer: https://id.example.com
+  forge:
+    provider: github           # github | gitlab | gitea
+    # pat supplied via secret; scoped to PR create only
+  notify:
+    - slack
+    - email
+
+# ---------------------------------------------------------------------------
+# LLM router (§12)
+# ---------------------------------------------------------------------------
+llm:
+  router: custom               # custom | litellm
+  preferred: western           # western | chinese | local
+  failover:
+    - chinese
+    - local
+  capability_tags:
+    - code
+    - security_analysis
+    - unconstrained
+    - tool_use
+    - fast
+    - cheap
+  providers:
+    western:
+      - openai
+      - anthropic
+      - gemini
+    chinese:
+      - qwen
+      - deepseek
+      - glm
+      - yi
+    local:
+      - ollama
+
+# ---------------------------------------------------------------------------
+# Policy engine (§13)
+# ---------------------------------------------------------------------------
+policy:
+  default_file: policy/default.yaml
+  fight_mode_file: policy/fight-mode.yaml
+  hot_reload: true
+
+# ---------------------------------------------------------------------------
+# Event bus & state (§9)
+# ---------------------------------------------------------------------------
+bus:
+  provider: redis_streams      # redis_streams | nats
+  url: redis://redis:6379/0
+
+state:
+  provider: postgres
+  dsn: postgres://korisec:{{KORISEC_POSTGRES_PASSWORD}}@postgres:5432/korisec?sslmode=disable
+
+# ---------------------------------------------------------------------------
+# Agents (§10)
+# ---------------------------------------------------------------------------
+agents:
+  roles:
+    - sensor
+    - analyst
+    - blocker
+    - deceptor
+    - notifier
+    - orchestrator
+  # Phase 2+
+  #   - sentinel
+  #   - hypothesis
+  #   - patcher
+  #   - deployment
+  # Phase 3+
+  #   - redteam
+
+# ---------------------------------------------------------------------------
+# Observability & audit (§16)
+# ---------------------------------------------------------------------------
+observability:
+  otel_endpoint: http://collector:4317
+  audit_export: /var/korisec/audit/export.ndjson
+  siem_forwarding: false
+
+# ---------------------------------------------------------------------------
+# Secrets (reference env vars or secret store; never inline values)
+# ---------------------------------------------------------------------------
+secrets:
+  postgres_password: KORISEC_POSTGRES_PASSWORD
+  api_key: KORISEC_API_KEY
+  llm_router_master_key: LLM_ROUTER_MASTER_KEY
+  forge_token: GITHUB_PAT
+  waf_token: WAF_TOKEN

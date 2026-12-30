@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://korisec.com/schemas/attack-campaign.json",
+  "title": "AttackCampaign",
+  "type": "object",
+  "required": ["id", "timestamp", "source_agent", "correlation_id", "campaign_id", "status", "severity", "confidence"],
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "source_agent": { "type": "string" },
+    "correlation_id": { "type": "string", "format": "uuid" },
+    "tenant_id": { "type": "string" },
+    "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+    "version": { "type": "string" },
+    "campaign_id": { "type": "string", "format": "uuid" },
+    "status": {
+      "type": "string",
+      "enum": ["active", "contained", "remediated", "false_positive"]
+    },
+    "tactics": { "type": "array", "items": { "type": "string" } },
+    "severity": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+    "first_seen": { "type": "string", "format": "date-time" },
+    "last_seen": { "type": "string", "format": "date-time" },
+    "summary": { "type": "string" },
+    "indicators": {
+      "type": "object",
+      "properties": {
+        "unique_ips": { "type": "integer" },
+        "tor_percentage": { "type": "number" },
+        "residential_percentage": { "type": "number" },
+        "total_attempts": { "type": "integer" },
+        "targeted_endpoints": { "type": "array", "items": { "type": "string" } },
+        "fingerprint_clusters": { "type": "array", "items": { "type": "object" } }
+      }
+    },
+    "related_event_ids": { "type": "array", "items": { "type": "string", "format": "uuid" } },
+    "recommended_actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "action": { "type": "string" },
+          "priority": { "type": "integer" },
+          "parameters": { "type": "object" }
+        }
+      }
+    },
+    "current_blocks": { "type": "array", "items": { "type": "object" } },
+    "human_approval_required": { "type": "boolean" }
+  },
+  "additionalProperties": false
+}

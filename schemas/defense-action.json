@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://korisec.com/schemas/defense-action.json",
+  "title": "DefenseAction",
+  "type": "object",
+  "required": ["id", "timestamp", "source_agent", "correlation_id", "action_id", "campaign_id", "action_type", "status"],
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "source_agent": { "type": "string" },
+    "correlation_id": { "type": "string", "format": "uuid" },
+    "tenant_id": { "type": "string" },
+    "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+    "version": { "type": "string" },
+    "action_id": { "type": "string", "format": "uuid" },
+    "campaign_id": { "type": "string", "format": "uuid" },
+    "action_type": {
+      "type": "string",
+      "enum": [
+        "ip_block",
+        "cidr_block",
+        "fingerprint_block",
+        "rate_limit_update",
+        "waf_rule",
+        "honeypot_redirect",
+        "session_invalidate"
+      ]
+    },
+    "parameters": { "type": "object" },
+    "status": {
+      "type": "string",
+      "enum": ["pending", "approved", "executing", "completed", "failed", "rolled_back"]
+    },
+    "requires_human_approval": { "type": "boolean" },
+    "executed_at": { "type": ["string", "null"], "format": "date-time" },
+    "result": { "type": "object" }
+  },
+  "additionalProperties": false
+}

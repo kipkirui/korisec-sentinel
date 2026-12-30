@@ -1,0 +1,52 @@
+"""KoriSec control plane service — §20 API surface.
+
+FastAPI application exposing the operator/automation boundary:
+health, event ingest, campaigns, defense actions, policy/Fight Mode,
+agent registry/kill-switch, audit, and SSE streams.
+
+Agent-to-agent traffic uses the event bus (pkg.bus); this HTTP API is for
+query, control, ingest, and audit (§20).
+"""
+
+from __future__ import annotations
+
+from contextlib import asynccontextmanager
+from fastapi import FastAPI
+
+from api import health, events, campaigns, actions, policy, agents, audit, stream, code
+from deps import bootstrap, teardown
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await bootstrap()
+    yield
+    await teardown()
+
+
+app = FastAPI(
+    title="KoriSec Control Plane",
+    version="0.1.0",
+    description="Defense Agentic Swarm control plane (§20 API surface)",
+    lifespan=lifespan,
+)
+
+# Route mounts — each module exposes a `router` (fastapi.APIRouter).
+app.include_router(health.router, tags=["health"])
+app.include_router(events.router, prefix="/events", tags=["event ingest"])
+app.include_router(campaigns.router, prefix="/campaigns", tags=["campaigns"])
+app.include_router(actions.router, prefix="/actions", tags=["defense actions"])
+app.include_router(policy.router, prefix="", tags=["policy & fight mode"])
+app.include_router(agents.router, prefix="/agents", tags=["agents"])
+app.include_router(audit.router, prefix="/audit", tags=["audit"])
+app.include_router(stream.router, prefix="/stream", tags=["streams"])
+app.include_router(code.router, tags=["code defense (Phase 2)"])
+
+# OpenAPI is served automatically at /openapi.json (§20.2).
+
+
+@app.get("/version", tags=["health"])
+async def version():
+    from pkg.core import __version__
+
+    return {"version": __version__, "schema_bundle_version": "0.1.0"}
