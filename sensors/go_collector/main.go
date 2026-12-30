@@ -1,88 +1,71 @@
-// Package main is a Go skeleton for an edge/eBPF sensor collector (§10.1).
+// Command go_collector collects network flows on Linux and forwards them to the
+// KoriSec ingest API as RawEvent objects.
 //
-// This collector runs at the edge (eBPF/XDP, sidecar, or DaemonSet) and
-// forwards network/flow signals to the KoriSec ingest API. It is intentionally
-// a skeleton — wire in your eBPF maps, nftables counters, or flow exporter
-// as needed.
+// Sources:
+//   - auto (default): eBPF if compiled with `-tags ebpf`, otherwise /proc
+//   - ebpf: kernel eBPF (needs `-tags ebpf` at build time + BPF privileges)
+//   - proc:  /proc/net/nf_conntrack (fallback /proc/net/tcp), no privileges
 //
-// Build:
-//   go build -o sensors/go_collector/go_collector ./sensors/go_collector
+// Build (default, /proc):
+//
+//	go build -o go_collector .
+//
+// Build (eBPF, requires clang/llvm for bpf2go):
+//
+//	make generate      # once, produces tcp_flows_bpfel.go / tcp_flows_bpfeb.go
+//	go build -tags ebpf -o go_collector_ebpf .
 //
 // Run:
-//   KORISEC_INGEST_BASE=http://korisec-ingest:8081 ./go_collector
+//
+//	KORISEC_INGEST_BASE=http://localhost:8081 ./go_collector -mode auto
 package main
 
 import (
-	"encoding/json"
-	"fmt"
-	"io"
-	"net/http"
+	"context"
+	"flag"
+	"log"
 	"os"
-	"time"
+	"os/signal"
+	"syscall"
 )
 
-type rawEvent struct {
-	SourceAgent string                 `json:"source_agent"`
-	EventType   string                 `json:"event_type"`
-	Normalized  map[string]interface{} `json:"normalized"`
-	Raw         map[string]interface{} `json:"raw"`
-}
-
 func main() {
-	ingestBase := os.Getenv("KORISEC_INGEST_BASE")
-	if ingestBase == "" {
-		ingestBase = "http://localhost:8081"
-	}
-	sourceAgent := os.Getenv("KORISEC_SOURCE_AGENT")
-	if sourceAgent == "" {
-		sourceAgent = "go-collector"
+	mode := flag.String("mode", "auto", "flow source: auto|ebpf|proc")
+	sourceAgent := flag.String("source-agent", "", "source agent tag (default: $KORISEC_SOURCE_AGENT or go-collector)")
+	flag.Parse()
+
+	base := ingestBase()
+	agent := *sourceAgent
+	if agent == "" {
+		agent = defaultAgent()
 	}
 
-	fmt.Printf("[go-collector] forwarding to %s/events\n", ingestBase)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
 
-	// Phase 0: placeholder — emit a heartbeat every 30s.
-	for {
-		evt := rawEvent{
-			SourceAgent: sourceAgent,
-			EventType:   "TrafficAnomaly",
-			Normalized: map[string]interface{}{
-				"endpoint":           "/health",
-				"method":             "GET",
-				"timestamp_observed": time.Now().UTC().Format(time.RFC3339),
-				"source":             "go-collector",
-			},
-			Raw: map[string]interface{}{"type": "heartbeat"},
-		}
-		if err := postEvent(ingestBase, evt); err != nil {
-			fmt.Fprintf(os.Stderr, "[go-collector] emit error: %v\n", err)
-		}
-		time.Sleep(30 * time.Second)
-	}
-}
-
-func postEvent(base string, evt rawEvent) error {
-	body, err := json.Marshal(evt)
+	collector, err := NewCollector(*mode)
 	if err != nil {
-		return err
+		log.Fatalf("[go-collector] %v", err)
 	}
-	resp, err := http.Post(base+"/events", "application/json", io.NopCloser(bytesReader(body)))
-	if err != nil {
-		return err
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode >= 400 {
-		return fmt.Errorf("ingest returned %d", resp.StatusCode)
-	}
-	return nil
-}
+	log.Printf("[go-collector] source=%s ingest=%s agent=%s", collector.Name(), *mode, base)
 
-type bytesReader []byte
+	client := newIngestClient(base, agent)
+	flows := make(chan FlowEvent, 1024)
+	go client.emitLoop(ctx, flows)
 
-func (b bytesReader) Read(p []byte) (int, error) {
-	if len(b) == 0 {
-		return 0, io.EOF
+	runErr := make(chan error, 1)
+	go func() {
+		runErr <- collector.Run(ctx, func(f FlowEvent) { flows <- f })
+	}()
+
+	select {
+	case err := <-runErr:
+		if err != nil {
+			log.Printf("[go-collector] collector stopped: %v", err)
+		}
+	case <-ctx.Done():
+		if err := <-runErr; err != nil {
+			log.Printf("[go-collector] collector stopped: %v", err)
+		}
 	}
-	n := copy(p, b)
-	b = b[n:]
-	return n, nil
 }
