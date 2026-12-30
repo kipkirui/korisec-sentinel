@@ -1,0 +1,51 @@
+playbook_id: firewall-bypass-vpn
+name: Firewall Bypass via New VPN Exit
+version: 1.0
+description: >
+  Detects attackers bypassing existing IP blocks by rotating through new VPN
+  exit IPs (§4 reference scenario).
+reference_scenario: christmas_incident
+tactics:
+  - firewall_bypass
+  - vpn_rotation
+  - ip_rotation
+severity: critical
+confidence_threshold: 0.85
+detection:
+  condition: OR
+  rules:
+    - field: tactics
+      op: contains
+      value: vpn_rotation
+    - field: indicators.unique_ips
+      op: gt
+      value: 10
+    - field: indicators.tor_percentage
+      op: gt
+      value: 0.3
+  window_seconds: 300
+  min_events: 20
+response:
+  actions:
+    - action_type: rate_limit_update
+      parameters:
+        endpoint: "/*"
+        limit: "20/min"
+      autonomy: auto
+    - action_type: ip_block
+      parameters:
+        cidr: "0.0.0.0/0"
+        note: "new VPN exit — firewall bypass"
+      autonomy: request_approval
+      max_scope: "/24"
+    - action_type: honeypot_redirect
+      parameters:
+        target: "vpn_exit_traffic"
+      autonomy: auto
+human_approval_required: true
+fight_mode_auto_approve:
+  - rate_limit_update
+  - ip_block
+notes: >
+  VPN rotation indicates an adaptive attacker. Trigger code investigation
+  (Sentinel + Hypothesis) to look for logic flaws being probed (§10.2).

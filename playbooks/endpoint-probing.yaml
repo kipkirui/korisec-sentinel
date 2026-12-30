@@ -1,0 +1,41 @@
+playbook_id: endpoint-probing
+name: Focused Endpoint Probing
+version: 1.0
+description: >
+  Detects focused probing of specific application endpoints, which may
+  indicate a logic flaw or missing rate limit (§4 reference scenario).
+reference_scenario: christmas_incident
+tactics:
+  - endpoint_probing
+  - logic_flaw
+severity: medium
+confidence_threshold: 0.7
+detection:
+  condition: AND
+  rules:
+    - field: tactics
+      op: contains
+      value: endpoint_probing
+    - field: indicators.targeted_endpoints
+      op: not_empty
+  window_seconds: 600
+  min_events: 5
+response:
+  actions:
+    - action_type: rate_limit_update
+      parameters:
+        endpoint: "{{targeted_endpoints[0]}}"
+        limit: "10/min"
+      autonomy: auto
+    - action_type: investigate_code
+      parameters:
+        query: "route {{targeted_endpoints[0]}} handler"
+        repository: "{{protected_repo}}"
+      autonomy: request_approval
+human_approval_required: false
+fight_mode_auto_approve:
+  - rate_limit_update
+notes: >
+  Endpoint probing often precedes a code-level exploit. When probing is
+  focused on auth/OTP endpoints, escalate to code investigation (Phase 2):
+  Sentinel → Hypothesis → Patcher → deploy.

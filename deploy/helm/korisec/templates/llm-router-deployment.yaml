@@ -1,0 +1,65 @@
+{{- if .Values.llmRouter.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "korisec.fullname" . }}-llm-router
+  labels:
+    {{- include "korisec.labels" . }}
+    app.kubernetes.io/component: llm-router
+spec:
+  replicas: {{ .Values.llmRouter.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "korisec.selectorLabels" . }}
+      app.kubernetes.io/component: llm-router
+  template:
+    metadata:
+      labels:
+        {{- include "korisec.selectorLabels" . }}
+        app.kubernetes.io/component: llm-router
+    spec:
+      containers:
+        - name: llm-router
+          image: "{{ .Values.global.imageRegistry }}/{{ .Values.llmRouter.repository }}:{{ .Values.llmRouter.imageTag }}"
+          imagePullPolicy: {{ .Values.llmRouter.imagePullPolicy }}
+          ports:
+            - containerPort: 4000
+              name: http
+          env:
+            {{- range $key, $value := .Values.llmRouter.env }}
+            - name: {{ $key }}
+              value: {{ $value | quote }}
+            {{- end }}
+          resources:
+            {{- toYaml .Values.llmRouter.resources | nindent 12 }}
+      {{- with .Values.llmRouter.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.llmRouter.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.llmRouter.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "korisec.fullname" . }}-llm-router
+  labels:
+    {{- include "korisec.labels" . }}
+    app.kubernetes.io/component: llm-router
+spec:
+  type: {{ .Values.llmRouter.service.type }}
+  ports:
+    - port: {{ .Values.llmRouter.service.port }}
+      targetPort: http
+      protocol: TCP
+      name: http
+  selector:
+    {{- include "korisec.selectorLabels" . }}
+    app.kubernetes.io/component: llm-router
+{{- end }}

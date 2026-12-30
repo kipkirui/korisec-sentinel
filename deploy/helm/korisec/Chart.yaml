@@ -1,0 +1,18 @@
+apiVersion: v2
+name: korisec
+description: KoriSec — Defense Agentic Swarm control plane and agents
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+kubeVersion: ">=1.25.0-0"
+keywords:
+  - security
+  - agents
+  - defense
+  - swarm
+home: https://korisec.com
+sources:
+  - https://github.com/KoriSec/v2
+maintainers:
+  - name: KoriSec
+    url: https://korisec.com

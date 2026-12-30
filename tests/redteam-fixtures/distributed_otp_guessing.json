@@ -1,0 +1,62 @@
+[
+  {
+    "id": "00000000-0000-0000-0000-000000000001",
+    "timestamp": "2026-12-25T02:00:00.000Z",
+    "source_agent": "sensor.auth",
+    "correlation_id": "christmas-2026-otp",
+    "event_type": "AuthAttempt",
+    "normalized": {
+      "endpoint": "/auth/verify-otp",
+      "method": "POST",
+      "ip": "203.0.113.45",
+      "asn": 13335,
+      "is_tor": true,
+      "is_residential_proxy": false,
+      "is_vpn": false,
+      "user_agent": "Mozilla/5.0 (bot)",
+      "success": false,
+      "status_code": 401,
+      "timestamp_observed": "2026-12-25T02:00:00.000Z"
+    }
+  },
+  {
+    "id": "00000000-0000-0000-0000-000000000002",
+    "timestamp": "2026-12-25T02:00:01.000Z",
+    "source_agent": "sensor.auth",
+    "correlation_id": "christmas-2026-otp",
+    "event_type": "AuthAttempt",
+    "normalized": {
+      "endpoint": "/auth/verify-otp",
+      "method": "POST",
+      "ip": "198.51.100.90",
+      "asn": 14061,
+      "is_tor": false,
+      "is_residential_proxy": true,
+      "is_vpn": false,
+      "user_agent": "Mozilla/5.0 (bot)",
+      "success": false,
+      "status_code": 401,
+      "timestamp_observed": "2026-12-25T02:00:01.000Z"
+    }
+  },
+  {
+    "id": "00000000-0000-0000-0000-000000000003",
+    "timestamp": "2026-12-25T02:00:02.000Z",
+    "source_agent": "sensor.auth",
+    "correlation_id": "christmas-2026-otp",
+    "event_type": "AuthAttempt",
+    "normalized": {
+      "endpoint": "/auth/verify-otp",
+      "method": "POST",
+      "ip": "192.0.2.10",
+      "asn": 16509,
+      "is_tor": false,
+      "is_residential_proxy": false,
+      "is_vpn": true,
+      "user_agent": "python-requests/2.31",
+      "success": false,
+      "status_code": 401,
+      "timestamp_observed": "2026-12-25T02:00:02.000Z"
+    }
+  }
+]

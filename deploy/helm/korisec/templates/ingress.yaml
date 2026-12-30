@@ -1,0 +1,36 @@
+{{- if .Values.ingress.enabled -}}
+{{- $ingressHost := first .Values.ingress.hosts }}
+{{- $serviceName := (index $ingressHost.paths 0).service | default "ui" }}
+{{- $servicePort := (index $ingressHost.paths 0).port | default 80 }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "korisec.fullname" . }}
+  labels:
+    {{- include "korisec.labels" . }}
+  annotations:
+    {{- toYaml .Values.ingress.annotations | nindent 4 }}
+spec:
+  {{- if .Values.ingress.className }}
+  ingressClassName: {{ .Values.ingress.className }}
+  {{- end }}
+  {{- if .Values.ingress.tls }}
+  tls:
+    {{- toYaml .Values.ingress.tls | nindent 4 }}
+  {{- end }}
+  rules:
+    {{- range .Values.ingress.hosts }}
+    - host: {{ .host }}
+      http:
+        paths:
+          {{- range .paths }}
+          - path: {{ .path }}
+            pathType: {{ .pathType }}
+            backend:
+              service:
+                name: {{ printf "%s-%s" $releaseName .service | default (include "korisec.fullname" $) }}
+                port:
+                  number: {{ .port }}
+          {{- end }}
+    {{- end }}
+{{- end }}

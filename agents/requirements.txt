@@ -1,1 +1,5 @@
 httpx>=0.26.0
+pydantic>=2.5.0
+jsonschema>=4.20.0
+redis>=5.0.0
+psycopg2-binary>=2.9.0

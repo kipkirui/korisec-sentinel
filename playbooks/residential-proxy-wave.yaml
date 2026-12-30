@@ -1,0 +1,45 @@
+playbook_id: residential-proxy-wave
+name: Residential Proxy Attack Wave
+version: 1.0
+description: >
+  Detects attacks originating from residential proxy networks, which are
+  harder to block by IP reputation alone (§4 reference scenario).
+tactics:
+  - residential_proxy
+  - ip_rotation
+  - distributed_ips
+severity: high
+confidence_threshold: 0.8
+detection:
+  condition: AND
+  rules:
+    - field: indicators.residential_percentage
+      op: gt
+      value: 0.6
+    - field: indicators.unique_ips
+      op: gt
+      value: 20
+  window_seconds: 300
+  min_events: 50
+response:
+  actions:
+    - action_type: rate_limit_update
+      parameters:
+        endpoint: "/auth/verify-otp"
+        limit: "3/min"
+      autonomy: auto
+    - action_type: honeypot_redirect
+      parameters:
+        target: "residential_proxy_traffic"
+      autonomy: auto
+    - action_type: session_invalidate
+      parameters:
+        scope: "suspicious_sessions"
+      autonomy: request_approval
+human_approval_required: true
+fight_mode_auto_approve:
+  - rate_limit_update
+  - honeypot_redirect
+notes: >
+  Residential proxies evade IP-based reputation blocks. Combine rate limiting
+  with behavioral fingerprinting and honeypot deception.

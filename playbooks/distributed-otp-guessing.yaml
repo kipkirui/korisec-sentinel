@@ -1,0 +1,53 @@
+playbook_id: distributed-otp-guessing
+name: Distributed OTP / Code Guessing
+version: 1.0
+description: >
+  Detects distributed OTP/code guessing across many rotating IPs (Tor, VPN,
+  residential proxies) — the "Christmas incident" pattern (§4).
+reference_scenario: christmas_incident
+tactics:
+  - distributed_otp_guessing
+  - ip_rotation
+  - tor_anonymized
+  - residential_proxy
+  - vpn_rotation
+severity: high
+confidence_threshold: 0.8
+detection:
+  condition: OR
+  rules:
+    - field: indicators.unique_ips
+      op: gt
+      value: 5
+    - field: tactics
+      op: contains
+      value: otp_guessing
+    - field: indicators.tor_percentage
+      op: gt
+      value: 0.5
+  window_seconds: 300
+  min_events: 10
+response:
+  actions:
+    - action_type: rate_limit_update
+      parameters:
+        endpoint: "/auth/verify-otp"
+        limit: "5/min"
+      autonomy: auto
+    - action_type: ip_block
+      parameters:
+        cidr: "0.0.0.0/0"
+        note: "tor exit aggregate — distributed OTP guessing"
+      autonomy: request_approval
+      max_scope: "/24"
+    - action_type: honeypot_redirect
+      parameters:
+        target: "high_risk_tor_traffic"
+      autonomy: auto
+human_approval_required: true
+fight_mode_auto_approve:
+  - rate_limit_update
+  - ip_block
+notes: >
+  Broad IP blocks require human approval by default. In Fight Mode, rate
+  limiting and IP blocks up to /24 are pre-approved (§13.2).
