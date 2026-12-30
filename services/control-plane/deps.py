@@ -15,10 +15,11 @@ import os
 from typing import Optional
 
 from pkg.auth.api_key import APIKeyStore
-from pkg.audit.writer import MemoryAuditWriter, AuditWriter
+from pkg.audit.writer import AuditWriter, MemoryAuditWriter
+from pkg.audit.postgres import PostgresAuditWriter
 from pkg.core.bus import EventPublisher
 from pkg.bus import MemoryBus, RedisBus, publish_validated
-from pkg.memory import MemoryStore, CampaignStore
+from pkg.memory import MemoryStore, PostgresStore, CampaignStore
 
 _bus: Optional[EventPublisher] = None
 _store: Optional[CampaignStore] = None
@@ -37,13 +38,17 @@ async def bootstrap() -> None:
     except Exception:  # pragma: no cover - dev fallback
         _bus = MemoryBus()
 
-    _store = MemoryStore()
+    # Store: Postgres if DSN set and reachable, else in-memory.
+    dsn = os.getenv("KORISEC_DB_DSN")
+    if dsn:
+        _store = PostgresStore(dsn=dsn)
+        _audit = PostgresAuditWriter(dsn=dsn)
+    else:
+        _store = MemoryStore()
+        _audit = MemoryAuditWriter()
 
     # Auth: bearer API keys from env (§13.6, §20 auth).
     _auth = APIKeyStore.from_env()
-
-    # Audit: append-only, hash-chained (§16, §21.3).
-    _audit = MemoryAuditWriter()
 
 
 async def teardown() -> None:

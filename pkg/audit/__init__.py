@@ -5,5 +5,6 @@ for SIEM forwarding.
 """
 
 from .writer import AuditEntry, AuditWriter, MemoryAuditWriter
+from .postgres import PostgresAuditWriter
 
-__all__ = ["AuditEntry", "AuditWriter", "MemoryAuditWriter"]
+__all__ = ["AuditEntry", "AuditWriter", "MemoryAuditWriter", "PostgresAuditWriter"]

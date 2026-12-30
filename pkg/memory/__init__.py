@@ -125,4 +125,6 @@ class MemoryStore(CampaignStore, EventStore):
         self._honeypot.clear()
 
 
-__all__ = ["CampaignStore", "EventStore", "MemoryStore"]
+from .postgres import PostgresStore
+
+__all__ = ["CampaignStore", "EventStore", "MemoryStore", "PostgresStore"]
