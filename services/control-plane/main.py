@@ -10,8 +10,11 @@ query, control, ingest, and audit (§20).
 
 from __future__ import annotations
 
+import os
+
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from api import health, events, campaigns, actions, policy, agents, audit, stream, code
 from deps import bootstrap, teardown
@@ -29,6 +32,17 @@ app = FastAPI(
     version="0.1.0",
     description="Defense Agentic Swarm control plane (§20 API surface)",
     lifespan=lifespan,
+)
+
+# CORS for the SaaS dashboard (separate origin). Configure via
+# KORISEC_CORS_ORIGINS (comma-separated). Defaults allow local dev origins.
+_cors_origins = [o.strip() for o in os.getenv("KORISEC_CORS_ORIGINS", "http://localhost:9091,http://127.0.0.1:9091,http://localhost:9090,http://127.0.0.1:9090").split(",") if o.strip()]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_cors_origins if _cors_origins else ["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 # Route mounts — each module exposes a `router` (fastapi.APIRouter).

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Actions — Korisec SOC</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="/favicon.png" type="image/png">
+  <link rel="stylesheet" href="/shared/css/design-tokens.css">
+  <link rel="stylesheet" href="/dashboard/css/dash.css?v=1">
+</head>
+<body>
+  <div id="dash-root"></div>
+  <script type="module">
+    import { mountShell, contentEl, showContentSkeleton, statusPill, fmtDate, esc, api } from "/dashboard/js/soc.js";
+    import { initTheme } from "/shared/js/theme.js";
+
+    async function load() {
+      const token = localStorage.getItem("korisec_api_key");
+      if (!token) { location.replace("/auth/login"); return; }
+      mountShell({ page: "actions", title: "Defense actions", eyebrow: "Action queue" });
+      const el = contentEl();
+      showContentSkeleton({ tables: 1, cols: 6 });
+
+      let actions = [];
+      try {
+        actions = (await api("/actions")).actions || [];
+      } catch (e) { actions = []; }
+
+      el.innerHTML = `
+        <div class="dash-top" style="margin-bottom:1rem;">
+          <div>
+            <p class="dash-eyebrow">Defense actions</p>
+            <h1>Action queue</h1>
+          </div>
+          <div class="dash-actions">
+            <button class="btn btn-outline" id="btn-refresh">Refresh</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-body">
+            <table class="dash-table display stripe" style="width:100%">
+              <thead>
+                <tr><th>Action ID</th><th>Type</th><th>Campaign</th><th>Status</th><th>Autonomy</th><th>Reason</th><th>Decision</th></tr>
+              </thead>
+              <tbody>
+                ${actions.map(a => `
+                  <tr>
+                    <td>${esc(a.action_id)}</td>
+                    <td>${esc(a.action_type)}</td>
+                    <td>${esc(a.campaign_id)}</td>
+                    <td>${statusPill(a.status)}</td>
+                    <td>${esc(a.fight_mode ? "fight-mode" : "normal")}</td>
+                    <td>${esc(a.reason || "—")}</td>
+                    <td>${actionButtons(a)}</td>
+                  </tr>
+                `).join("") || `<tr><td colspan="7" style="text-align:center;color:var(--ks-muted);">No actions.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("btn-refresh")?.addEventListener("click", load);
+    }
+
+    function actionButtons(a) {
+      const id = esc(a.action_id);
+      if (a.status === "pending") {
+        return `
+          <button class="btn btn-outline btn-sm" onclick="window.KSApp.approveAction('${id}')">Approve</button>
+          <button class="btn btn-outline btn-sm" onclick="window.KSApp.denyAction('${id}')">Deny</button>
+        `;
+      }
+      if (a.status === "approved" || a.status === "executing") {
+        return `<button class="btn btn-outline btn-sm" onclick="window.KSApp.rollbackAction('${id}')">Rollback</button>`;
+      }
+      return `<span class="mono" style="color:var(--ks-muted);">${esc(a.status)}</span>`;
+    }
+
+    window.KSApp = {
+      approveAction: async (id) => {
+        if (!confirm(`Approve defense action ${id}?`)) return;
+        try {
+          await api(`/actions/${id}/approve`, { method: "POST" });
+          load();
+        } catch (e) { alert(e.message); }
+      },
+      denyAction: async (id) => {
+        const reason = prompt(`Deny reason for ${id}:`);
+        if (reason === null) return;
+        try {
+          await api(`/actions/${id}/deny`, { method: "POST", body: { reason } });
+          load();
+        } catch (e) { alert(e.message); }
+      },
+      rollbackAction: async (id) => {
+        if (!confirm(`Rollback action ${id}?`)) return;
+        try {
+          await api(`/actions/${id}/rollback`, { method: "POST" });
+          load();
+        } catch (e) { alert(e.message); }
+      },
+    };
+
+    load();
+  </script>
+</body>
+</html>

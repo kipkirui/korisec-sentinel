@@ -1,0 +1,83 @@
+.auth-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: linear-gradient(180deg, var(--ks-paper), var(--ks-surface));
+}
+
+.auth-brand {
+  padding: 2rem 1.25rem 1rem;
+  display: flex;
+  justify-content: center;
+}
+
+.auth-brand img {
+  display: block;
+}
+
+.auth-card {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1.25rem;
+}
+
+.auth-card > * {
+  max-width: 400px;
+  width: 100%;
+}
+
+.auth-card h1 {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--ks-ink);
+  margin: 0 0 0.5rem;
+  letter-spacing: -0.01em;
+}
+
+.auth-lead {
+  font-size: 0.95rem;
+  color: var(--ks-muted);
+  margin: 0 0 1.5rem;
+  line-height: 1.5;
+}
+
+.auth-divider {
+  margin: 1.5rem 0 0;
+  font-size: 0.9rem;
+  color: var(--ks-muted);
+  text-align: center;
+}
+
+.auth-divider a {
+  color: var(--ks-red);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 2px;
+}
+
+.auth-footer {
+  padding: 1rem 1.25rem;
+  font-size: 0.85rem;
+  color: var(--ks-muted);
+  text-align: center;
+}
+
+.toast-container {
+  z-index: 1050;
+  pointer-events: none;
+}
+
+.toast-container .alert {
+  pointer-events: auto;
+  min-width: 300px;
+}
+
+@media (max-width: 575px) {
+  .auth-card > * {
+    max-width: 100%;
+    padding: 0 0.5rem;
+  }
+}

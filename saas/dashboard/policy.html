@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Policy — Korisec SOC</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="/favicon.png" type="image/png">
+  <link rel="stylesheet" href="/shared/css/design-tokens.css">
+  <link rel="stylesheet" href="/dashboard/css/dash.css?v=1">
+</head>
+<body>
+  <div id="dash-root"></div>
+  <script type="module">
+    import { mountShell, contentEl, showContentSkeleton, esc, fmtDate, api } from "/dashboard/js/soc.js";
+    import { initTheme } from "/shared/js/theme.js";
+
+    async function load() {
+      const token = localStorage.getItem("korisec_api_key");
+      if (!token) { location.replace("/auth/login"); return; }
+      mountShell({ page: "policy", title: "Policy & Fight Mode", eyebrow: "Policy engine" });
+      const el = contentEl();
+      showContentSkeleton({ tables: 1, cols: 5 });
+
+      let policy = null, fightMode = null;
+      try { policy = await api("/policy"); } catch (e) { policy = null; }
+      try { fightMode = await api("/fight-mode"); } catch (e) { fightMode = null; }
+
+      el.innerHTML = `
+        <div class="panel">
+          <div class="panel-head"><h2>Fight Mode</h2></div>
+          <div class="panel-body">
+            <div class="stat-grid" style="margin-bottom:1rem;">
+              <div class="stat-card">
+                <div class="label">State</div>
+                <div class="value" id="fm-state" style="color:${fightMode && fightMode.enabled ? "var(--ks-err)" : "var(--ks-muted)"};">
+                  ${fightMode && fightMode.enabled ? "ACTIVE" : "off"}
+                </div>
+              </div>
+              <div class="stat-card">
+                <div class="label">Pre-approved</div>
+                <div class="value">${esc((fightMode && fightMode.pre_approved || []).join(", ") || "—")}</div>
+              </div>
+              <div class="stat-card">
+                <div class="label">Expiry</div>
+                <div class="value">${esc(fmtDate(fightMode && fightMode.expiry))}</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:0.5rem;align-items:center;">
+              <label class="label" style="margin:0;">Fight mode</label>
+              <button id="btn-fm-toggle" class="btn btn-primary">${fightMode && fightMode.enabled ? "Deactivate" : "Activate"}</button>
+              <div id="fm-controls" style="display:none;gap:0.5rem;align-items:center;margin-left:1rem;">
+                <label class="label" style="margin:0;">Duration (min)</label>
+                <input id="fm-duration" type="number" class="input" value="120" style="width:90px;">
+                <label class="label" style="margin:0;margin-left:0.5rem;">Reason</label>
+                <input id="fm-reason" type="text" class="input" placeholder="operator-activated" value="operator-activated" style="width:220px;">
+                <label class="label" style="margin:0;margin-left:0.5rem;">Pre-approved</label>
+                <input id="fm-pre" type="text" class="input" placeholder="ip_block, rate_limit_update" style="width:260px;">
+              </div>
+              <p class="mono" style="margin:0 0 0 1rem;color:var(--ks-muted);font-size:0.85rem;">Requires admin-scoped bearer key.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel mt-1">
+          <div class="panel-head"><h2>Policy rules</h2></div>
+          <div class="table-wrap">
+            <table class="dash-table display stripe" style="width:100%">
+              <thead>
+                <tr><th>Action type</th><th>Environment</th><th>Autonomy</th><th>Max scope</th><th>Requires approval</th></tr>
+              </thead>
+              <tbody>
+                ${renderRules(policy)}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      const btn = document.getElementById("btn-fm-toggle");
+      const controls = document.getElementById("fm-controls");
+      const stateEl = document.getElementById("fm-state");
+
+      btn?.addEventListener("click", () => {
+        const enable = !(fightMode && fightMode.enabled);
+        controls.style.display = enable ? "flex" : "none";
+        btn.textContent = enable ? "Deactivating…" : "Deactivating…";
+        btn.disabled = true;
+
+        const body = { enable };
+        if (enable) {
+          body.duration_minutes = parseInt(document.getElementById("fm-duration").value) || 120;
+          body.reason = document.getElementById("fm-reason").value || "operator-activated";
+          const pre = document.getElementById("fm-pre").value;
+          body.pre_approved = pre.split(",").map(s => s.trim()).filter(Boolean);
+        }
+
+        api("/fight-mode", { method: "POST", body })
+          .then(() => {
+            fightMode = { enabled: enable };
+            stateEl.textContent = enable ? "ACTIVE" : "off";
+            stateEl.style.color = enable ? "var(--ks-err)" : "var(--ks-muted)";
+            btn.textContent = enable ? "Deactivate" : "Activate";
+            btn.disabled = false;
+            controls.style.display = "none";
+          })
+          .catch(err => { alert(err.message); btn.disabled = false; btn.textContent = fightMode && fightMode.enabled ? "Deactivate" : "Activate"; });
+      });
+    }
+
+    function renderRules(policy) {
+      const rules = (policy && policy.rules) || [];
+      if (!rules.length) return `<tr><td colspan="5" style="text-align:center;color:var(--ks-muted);">No policy rules.</td></tr>`;
+      return rules.map(r => `
+        <tr>
+          <td>${esc(r.action_type)}</td>
+          <td>${esc(r.environment)}</td>
+          <td><span class="badge badge-sev-${esc(r.autonomy)}">${esc(r.autonomy)}</span></td>
+          <td>${esc(r.max_scope || "—")}</td>
+          <td>${esc(String(r.requires_approval))}</td>
+        </tr>
+      `).join("");
+    }
+
+    load();
+  </script>
+</body>
+</html>

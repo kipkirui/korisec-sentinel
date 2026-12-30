@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>API key access — Korisec SOC</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="/favicon.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <meta name="theme-color" content="#ffffff">
+  <meta name="color-scheme" content="light dark">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+  <link rel="stylesheet" href="/shared/css/design-tokens.css">
+  <link rel="stylesheet" href="/auth/css/auth.css?v=1">
+</head>
+<body>
+  <div class="auth-shell">
+    <div class="auth-brand">
+      <img data-logo src="/assets/vector/default-monochrome-black.svg" alt="Korisec" width="120" height="28">
+    </div>
+    <div class="auth-card">
+      <h1>API key access</h1>
+      <p class="auth-lead">Paste your operator or automation bearer API key to enter the SOC dashboard.</p>
+      <form id="login-form" novalidate>
+        <div class="field">
+          <label class="label" for="login-key">Bearer API key</label>
+          <input type="text" class="input" id="login-key" name="api_key" placeholder="sk-live_…" autocomplete="off" required>
+          <p class="error-msg" id="login-key-error" aria-live="polite"></p>
+          <p class="mono hint" style="margin-top:0.35rem;color:var(--ks-muted);font-size:0.85rem;">Configured via KORISEC_API_KEY / KORISEC_API_KEYS on the control plane.</p>
+        </div>
+        <button type="submit" id="login-submit" class="btn btn-primary w-100">Enter SOC</button>
+      </form>
+      <p class="auth-divider">No key yet? <a href="/auth/request-access">Request access</a></p>
+    </div>
+    <div class="auth-footer">
+      <p>&copy; <span id="year"></span> Korisec. All rights reserved.</p>
+    </div>
+  </div>
+
+  <div id="ks-toast-container" class="toast-container position-fixed top-0 end-0 p-3" aria-live="polite"></div>
+
+  <script src="/shared/js/theme.js" type="module"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+  <script type="module">
+    import { initTheme } from "/shared/js/theme.js";
+    import { toast, apiDetail, escapeHtml, setApiKey, clearApiKey } from "/shared/js/api-key.js";
+
+    initTheme();
+    document.getElementById("year")?.textContent = String(new Date().getFullYear());
+
+    function fieldError(id, message) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = message;
+    }
+    function clearErrors() { fieldError("login-key-error", ""); }
+
+    const API_BASE = (window.KORISEC_API_BASE || "http://127.0.0.1:9090").replace(/\/$/, "");
+
+    const form = document.getElementById("login-form");
+    const keyEl = document.getElementById("login-key");
+    const submitEl = document.getElementById("login-submit");
+
+    form?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearErrors();
+      const key = (keyEl?.value || "").trim();
+      if (!key) {
+        fieldError("login-key-error", "Enter your bearer API key.");
+        keyEl?.focus();
+        return;
+      }
+
+      if (submitEl) submitEl.disabled = true;
+      // Validate the key against a public health endpoint won't require auth;
+      // instead store it and let the dashboard authorize. Do a cheap authenticated
+      // probe to confirm the key is accepted before redirecting.
+      try {
+        const res = await fetch(`${API_BASE}/health`, {
+          headers: { Authorization: `Bearer ${key}` },
+        });
+        if (!res.ok) {
+          fieldError("login-key-error", "API key was not accepted (" + res.status + ").");
+          keyEl?.focus();
+          if (submitEl) submitEl.disabled = false;
+          return;
+        }
+      } catch {
+        fieldError("login-key-error", "Could not reach the control plane. Is it running?");
+        keyEl?.focus();
+        if (submitEl) submitEl.disabled = false;
+        return;
+      }
+
+      setApiKey(key);
+      const next = new URLSearchParams(window.location.search).get("next") || "/dashboard/";
+      window.location.href = next;
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Code defense — Korisec SOC</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="/favicon.png" type="image/png">
+  <link rel="stylesheet" href="/shared/css/design-tokens.css">
+  <link rel="stylesheet" href="/dashboard/css/dash.css?v=1">
+</head>
+<body>
+  <div id="dash-root"></div>
+  <script type="module">
+    import { mountShell, contentEl, showContentSkeleton, esc, fmtDate, api, statusPill, severityClass } from "/dashboard/js/soc.js";
+    import { initTheme } from "/shared/js/theme.js";
+
+    const view = location.pathname.split("/").pop() || "index.html";
+
+    async function load() {
+      const token = localStorage.getItem("korisec_api_key");
+      if (!token) { location.replace("/auth/login"); return; }
+      mountShell({ page: "code", title: "Code defense", eyebrow: "Code-intelligence pipeline" });
+      const el = contentEl();
+
+      let contexts = [], hypotheses = [], patches = [], deployments = [];
+      try { contexts = Object.values(await api("/code/context/")); } catch {}
+      try { hypotheses = (await api("/hypotheses")).hypotheses || []; } catch {}
+      try { patches = (await api("/patches")).patches || []; } catch {}
+      // deployments keyed by proposal id; read each
+      const depMap = {};
+      for (const p of patches) {
+        try {
+          const d = await api(`/deployments/${esc(p.proposal_id)}`);
+          depMap[p.proposal_id] = d;
+        } catch {}
+      }
+
+      el.innerHTML = `
+        <div class="panel">
+          <div class="panel-head"><h2>Submit code query</h2></div>
+          <div class="panel-body">
+            <form id="query-form" style="display:flex;flex-direction:column;gap:0.75rem;max-width:640px;">
+              <div class="field">
+                <label class="label">Query</label>
+                <input type="text" class="input" id="cq-query" placeholder="e.g. insecure deserialization in auth handlers" required>
+              </div>
+              <div class="field">
+                <label class="label">Repository</label>
+                <input type="text" class="input" id="cq-repo" placeholder="https://github.com/owner/repo" required>
+              </div>
+              <button type="submit" class="btn btn-primary">Submit query</button>
+              <p class="mono hint" style="margin-top:0.5rem;color:var(--ks-muted);font-size:0.85rem;">Publishes a code.query event to the bus for the Sentinel agent. Requires automation-scoped bearer key.</p>
+            </form>
+          </div>
+        </div>
+
+        <div class="panel mt-1">
+          <div class="panel-head"><h2>Code contexts (${contexts.length})</h2></div>
+          <div class="table-wrap">
+            <table class="dash-table display stripe" style="width:100%">
+              <thead><tr><th>Context ID</th><th>Query</th><th>Repository</th><th>Status</th><th>Created</th></tr></thead>
+              <tbody>
+                ${contexts.map(c => `
+                  <tr>
+                    <td>${esc(c.id)}</td>
+                    <td>${esc(c.query)}</td>
+                    <td>${esc(c.repository)}</td>
+                    <td>${statusPill(c.status || "pending")}</td>
+                    <td>${esc(fmtDate(c.timestamp))}</td>
+                  </tr>
+                `).join("") || `<tr><td colspan="5" style="text-align:center;color:var(--ks-muted);">No code contexts.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel mt-1">
+          <div class="panel-head"><h2>Vulnerability hypotheses (${hypotheses.length})</h2></div>
+          <div class="table-wrap">
+            <table class="dash-table display stripe" style="width:100%">
+              <thead><tr><th>Hypothesis ID</th><th>Title</th><th>Campaign</th><th>Severity</th><th>Status</th><th>Confidence</th></tr></thead>
+              <tbody>
+                ${hypotheses.map(h => `
+                  <tr>
+                    <td>${esc(h.hypothesis_id)}</td>
+                    <td>${esc(h.title)}</td>
+                    <td>${esc(h.campaign_id)}</td>
+                    <td><span class="badge ${severityClass(h.severity)}">${esc(h.severity)}</span></td>
+                    <td>${statusPill(h.status)}</td>
+                    <td>${(h.confidence != null ? Math.round(h.confidence * 100) : "—")}%</td>
+                  </tr>
+                `).join("") || `<tr><td colspan="6" style="text-align:center;color:var(--ks-muted);">No hypotheses.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel mt-1">
+          <div class="panel-head"><h2>Patch proposals (${patches.length})</h2></div>
+          <div class="table-wrap">
+            <table class="dash-table display stripe" style="width:100%">
+              <thead><tr><th>Proposal ID</th><th>Title</th><th>Hypothesis</th><th>Risk</th><th>Status</th><th>Deployment</th></tr></thead>
+              <tbody>
+                ${patches.map(p => {
+                  const d = depMap[p.proposal_id];
+                  return `
+                  <tr>
+                    <td>${esc(p.proposal_id)}</td>
+                    <td>${esc(p.title)}</td>
+                    <td>${esc(p.hypothesis_id)}</td>
+                    <td><span class="badge ${severityClass(p.risk_level)}">${esc(p.risk_level)}</span></td>
+                    <td>${statusPill(p.status)}</td>
+                    <td>
+                      ${d ? `<a href="/dashboard/code.html#deploy-${esc(p.proposal_id)}" class="btn-ghost">View deployment</a>` : "—"}
+                    </td>
+                  </tr>
+                `}).join("") || `<tr><td colspan="6" style="text-align:center;color:var(--ks-muted);">No patch proposals.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        ${patches.map(p => {
+          const d = depMap[p.proposal_id];
+          if (!d) return "";
+          return `
+          <div class="panel mt-1" id="deploy-${esc(p.proposal_id)}">
+            <div class="panel-head"><h2>Deployment — ${esc(p.proposal_id)}</h2></div>
+            <div class="panel-body">
+              <div class="stat-grid" style="margin-bottom:1rem;">
+                <div class="stat-card"><div class="label">CI status</div><div class="value">${statusPill(d.ci_status)}</div></div>
+                <div class="stat-card"><div class="label">Canary</div><div class="value">${statusPill(d.canary_status)}</div></div>
+                <div class="stat-card"><div class="label">Production</div><div class="value">${statusPill(d.production_status)}</div></div>
+                <div class="stat-card"><div class="label">Proposal</div><div class="value">${esc(d.proposal_id)}</div></div>
+              </div>
+              ${d.pr_url ? `<p><a href="${esc(d.pr_url)}" target="_blank" rel="noopener noreferrer">View PR: ${esc(d.pr_url)}</a></p>` : ""}
+            </div>
+          </div>
+          `;
+        }).join("")}
+      `;
+
+      document.getElementById("query-form")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const query = document.getElementById("cq-query").value;
+        const repository = document.getElementById("cq-repo").value;
+        try {
+          const res = await api("/code/query", { method: "POST", body: { query, repository } });
+          alert("Code query submitted: " + res.id);
+          load();
+        } catch (err) { alert(err.message); }
+      });
+    }
+
+    load();
+  </script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agents — Korisec SOC</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="/favicon.png" type="image/png">
+  <link rel="stylesheet" href="/shared/css/design-tokens.css">
+  <link rel="stylesheet" href="/dashboard/css/dash.css?v=1">
+</head>
+<body>
+  <div id="dash-root"></div>
+  <script type="module">
+    import { mountShell, contentEl, showContentSkeleton, statusPill, fmtDate, esc, api } from "/dashboard/js/soc.js";
+    import { initTheme } from "/shared/js/theme.js";
+
+    async function load() {
+      const token = localStorage.getItem("korisec_api_key");
+      if (!token) { location.replace("/auth/login"); return; }
+      mountShell({ page: "agents", title: "Agent registry", eyebrow: "Agent workers" });
+      const el = contentEl();
+      showContentSkeleton({ tables: 1, cols: 4 });
+
+      let agents = [];
+      try { agents = (await api("/agents")).agents || []; } catch (e) { agents = []; }
+
+      el.innerHTML = `
+        <div class="panel">
+          <div class="panel-head"><h2>Registered agents</h2><span class="mono">${agents.length} agent${agents.length !== 1 ? "s" : ""}</span></div>
+          <div class="table-wrap">
+            <table class="dash-table display stripe" style="width:100%">
+              <thead>
+                <tr><th>Agent ID</th><th>Role</th><th>Status</th><th>Last heartbeat</th></tr>
+              </thead>
+              <tbody>
+                ${agents.map(a => `
+                  <tr>
+                    <td>${esc(a.agent_id)}</td>
+                    <td>${esc(a.role)}</td>
+                    <td>${statusPill(a.status)}</td>
+                    <td>${esc(fmtDate(a.last_heartbeat))}</td>
+                  </tr>
+                `).join("") || `<tr><td colspan="4" style="text-align:center;color:var(--ks-muted);">No agents registered.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel mt-1">
+          <div class="panel-head"><h2>Emergency kill switch</h2></div>
+          <div class="panel-body">
+            <p>Freeze all autonomous external actions across the swarm. Requires admin-scoped bearer key.</p>
+            <div style="display:flex;gap:0.5rem;align-items:center;">
+              <button id="btn-kill" class="btn btn-err" style="background:var(--ks-err);color:#fff;border-color:var(--ks-err);">Activate kill switch</button>
+              <button id="btn-resume" class="btn btn-outline">Resume autonomous actions</button>
+            </div>
+            <p id="kill-msg" class="mono" style="margin-top:0.5rem;color:var(--ks-muted);font-size:0.85rem;"></p>
+          </div>
+        </div>
+      `;
+
+      const btnKill = document.getElementById("btn-kill");
+      const btnResume = document.getElementById("btn-resume");
+      const msg = document.getElementById("kill-msg");
+
+      btnKill?.addEventListener("click", async () => {
+        if (!confirm("Activate kill switch? All autonomous actions will be frozen.")) return;
+        try {
+          await api("/agents/kill-switch", { method: "POST" });
+          msg.textContent = "Kill switch ACTIVATED — autonomous actions frozen.";
+          msg.style.color = "var(--ks-err)";
+          btnKill.disabled = true;
+        } catch (err) { alert(err.message); }
+      });
+
+      btnResume?.addEventListener("click", async () => {
+        if (!confirm("Resume autonomous actions?")) return;
+        try {
+          await api("/agents/kill-switch", { method: "DELETE" });
+          msg.textContent = "Autonomous actions resumed.";
+          msg.style.color = "var(--ks-ok)";
+          btnKill.disabled = false;
+        } catch (err) { alert(err.message); }
+      });
+    }
+
+    load();
+  </script>
+</body>
+</html>

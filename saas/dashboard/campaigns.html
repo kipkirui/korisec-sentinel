@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Campaigns — Korisec SOC</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="/favicon.png" type="image/png">
+  <link rel="stylesheet" href="/shared/css/design-tokens.css">
+  <link rel="stylesheet" href="/dashboard/css/dash.css?v=1">
+</head>
+<body>
+  <div id="dash-root"></div>
+  <script type="module">
+    import { mountShell, contentEl, showContentSkeleton, severityClass, statusPill, fmtDate, esc, api } from "/dashboard/js/soc.js";
+    import { initTheme } from "/shared/js/theme.js";
+
+    const params = new URLSearchParams(location.search);
+    const viewId = params.get("id");
+
+    async function load() {
+      const token = localStorage.getItem("korisec_api_key");
+      if (!token) { location.replace("/auth/login"); return; }
+      mountShell({ page: "campaigns", title: viewId ? "Campaign detail" : "Campaigns", eyebrow: "Attack campaigns" });
+      const el = contentEl();
+
+      if (viewId) {
+        await renderCampaignDetail(el, viewId);
+        return;
+      }
+      showContentSkeleton({ tables: 1, cols: 6 });
+      let campaigns = [];
+      try {
+        campaigns = (await api("/campaigns")).campaigns || [];
+      } catch (e) { campaigns = []; }
+
+      el.innerHTML = `
+        <div class="dash-top" style="margin-bottom:1rem;">
+          <div>
+            <p class="dash-eyebrow">Attack campaigns</p>
+            <h1>All campaigns</h1>
+          </div>
+          <div class="dash-actions">
+            <button class="btn btn-outline" id="btn-refresh">Refresh</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-body">
+            <table class="dash-table display stripe" style="width:100%">
+              <thead>
+                <tr><th>Campaign ID</th><th>Severity</th><th>Status</th><th>Tactics</th><th>First seen</th><th>Last seen</th><th>Actions</th></tr>
+              </thead>
+              <tbody>
+                ${campaigns.map(c => `
+                  <tr>
+                    <td>${esc(c.campaign_id)}</td>
+                    <td><span class="badge ${severityClass(c.severity)}">${esc(c.severity)}</span></td>
+                    <td>${statusPill(c.status)}</td>
+                    <td>${esc((c.tactics || []).join(", ") || "—")}</td>
+                    <td>${esc(fmtDate(c.first_seen))}</td>
+                    <td>${esc(fmtDate(c.last_seen))}</td>
+                    <td><a href="/dashboard/campaigns.html?id=${esc(c.campaign_id)}" class="btn-ghost">View</a></td>
+                  </tr>
+                `).join("") || `<tr><td colspan="7" style="text-align:center;color:var(--ks-muted);">No campaigns.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("btn-refresh")?.addEventListener("click", load);
+    }
+
+    async function renderCampaignDetail(el, id) {
+      let campaign = null, timeline = [];
+      try {
+        campaign = await api(`/campaigns/${esc(id)}`);
+      } catch (e) {
+        el.innerHTML = `<div class="alert alert-error">${esc(e.message)}</div>`;
+        return;
+      }
+      try {
+        timeline = (await api(`/campaigns/${esc(id)}/timeline`)).events || [];
+      } catch (e) { timeline = []; }
+
+      el.innerHTML = `
+        <div class="dash-top" style="margin-bottom:1rem;">
+          <div>
+            <p class="dash-eyebrow">Campaign detail</p>
+            <h1>${esc(campaign.campaign_id)}</h1>
+          </div>
+          <div class="dash-actions">
+            <a href="/dashboard/campaigns.html" class="btn btn-outline">Back to list</a>
+          </div>
+        </div>
+        <div class="stat-grid" style="margin-bottom:1rem;">
+          <div class="stat-card"><div class="label">Severity</div><div class="value"><span class="badge ${severityClass(campaign.severity)}">${esc(campaign.severity)}</span></div></div>
+          <div class="stat-card"><div class="label">Status</div><div class="value">${statusPill(campaign.status)}</div></div>
+          <div class="stat-card"><div class="label">Tactics</div><div class="value">${esc((campaign.tactics || []).join(", ") || "—")}</div></div>
+          <div class="stat-card"><div class="label">Confidence</div><div class="value">${(campaign.confidence != null ? Math.round(campaign.confidence * 100) : "—")}%</div></div>
+          <div class="stat-card"><div class="label">First seen</div><div class="value">${esc(fmtDate(campaign.first_seen))}</div></div>
+          <div class="stat-card"><div class="label">Last seen</div><div class="value">${esc(fmtDate(campaign.last_seen))}</div></div>
+        </div>
+
+        <div class="panel mt-1">
+          <div class="panel-head"><h2>Summary</h2></div>
+          <div class="panel-body">${esc(campaign.summary || "No summary available.")}</div>
+        </div>
+
+        <div class="panel mt-1">
+          <div class="panel-head"><h2>Timeline (${timeline.length} events)</h2></div>
+          <div class="table-wrap">
+            <table class="dash-table display stripe" style="width:100%">
+              <thead><tr><th>Time</th><th>Agent</th><th>Event type</th><th>Endpoint</th></tr></thead>
+              <tbody>
+                ${timeline.map(e => `
+                  <tr><td>${esc(fmtDate(e.timestamp))}</td><td>${esc(e.source_agent)}</td><td>${esc(e.event_type)}</td><td>${esc(e.normalized?.endpoint || "—")}</td></tr>
+                `).join("") || `<tr><td colspan="4" style="text-align:center;color:var(--ks-muted);">No events.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel mt-1">
+          <div class="panel-head"><h2>Change status</h2></div>
+          <div class="panel-body">
+            <form id="status-form" style="display:inline-flex;gap:0.5rem;align-items:center;">
+              <label class="label" style="margin:0;">New status</label>
+              <select id="new-status" class="input" style="width:auto;max-width:220px;">
+                <option value="active">active</option>
+                <option value="contained">contained</option>
+                <option value="remediated">remediated</option>
+                <option value="false_positive">false positive</option>
+              </select>
+              <button type="submit" class="btn btn-primary">Update</button>
+            </form>
+            <p class="mono" style="margin-top:0.5rem;color:var(--ks-muted);font-size:0.85rem;">Requires automation-scoped bearer key.</p>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("status-form")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const status = document.getElementById("new-status").value;
+        try {
+          await api(`/campaigns/${esc(id)}`, { method: "PATCH", body: { status } });
+          alert("Campaign updated.");
+          load();
+        } catch (err) { alert(err.message); }
+      });
+    }
+
+    load();
+  </script>
+</body>
+</html>
