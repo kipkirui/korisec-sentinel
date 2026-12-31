@@ -40,14 +40,26 @@
 
       let routes = [];
       let providers = [];
+      let me = null;
       try {
         routes = (await api("/llm/routes")).routes || [];
       } catch {}
       try {
         providers = (await api("/llm/providers")).providers || [];
       } catch {}
+      try {
+        me = await api("/auth/me");
+      } catch {}
 
       const connected = providers.filter((m) => m.status === "connected").length;
+      const modelNote = me?.hosted_models
+        ? `<div class="alert alert-info border-0 small mb-4" role="note">
+            Your <strong>Cloud + AI</strong> plan includes hosted model routing—agents can run without connecting your own keys.
+            You may still add direct providers below to override defaults.
+          </div>`
+        : `<div class="alert alert-secondary border-0 small mb-4" role="note">
+            Keys stay on your install (encrypted at rest). You can also set <code>OPENROUTER_API_KEY</code> in <code>.env</code>.
+          </div>`;
 
       el.innerHTML = `
         ${pageHeader({
@@ -55,9 +67,7 @@
           subtitle: "LLM routing",
           actionsHtml: '<button type="button" class="btn btn-outline-secondary btn-sm" id="btn-refresh">Refresh</button>',
         })}
-        <div class="alert alert-secondary border-0 small mb-4" role="note">
-          Keys stay on your install (encrypted at rest). You can also set <code>OPENROUTER_API_KEY</code> in <code>.env</code>.
-        </div>
+        ${modelNote}
         <div class="card ks-surface-card mb-4">
           <div class="card-header bg-transparent border-bottom py-3">
             <h3 class="h6 mb-0 fw-semibold">Connect a provider</h3>

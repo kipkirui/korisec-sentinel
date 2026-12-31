@@ -16,7 +16,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from api import health, events, campaigns, actions, policy, agents, audit, stream, code, auth, llm
+from api import health, events, campaigns, actions, policy, agents, audit, stream, code, auth, llm, billing
 from deps import bootstrap, teardown
 
 
@@ -55,6 +55,7 @@ app.include_router(agents.router, prefix="/agents", tags=["agents"])
 app.include_router(audit.router, prefix="/audit", tags=["audit"])
 app.include_router(stream.router, prefix="/stream", tags=["streams"])
 app.include_router(auth.router, prefix="/auth", tags=["auth"])
+app.include_router(billing.router)
 app.include_router(llm.router, prefix="/llm", tags=["llm"])
 
 # OpenAPI is served automatically at /openapi.json (§20.2).

@@ -825,6 +825,13 @@ body.landing .btn-lp-secondary:hover:not(:disabled) {
   }
 }
 
+@media (min-width: 992px) {
+  .pricing-grid--cloud {
+    grid-template-columns: repeat(3, 1fr);
+    max-width: 1080px;
+  }
+}
+
 .price-card {
   position: relative;
   background: var(--lp-card);
@@ -834,7 +841,7 @@ body.landing .btn-lp-secondary:hover:not(:disabled) {
   box-shadow: var(--lp-shadow);
 }
 
-.price-card:first-child {
+.price-card:has(.price-badge) {
   border-color: var(--lp-ink);
   box-shadow: var(--lp-shadow), 0 0 0 1px var(--lp-ink);
 }

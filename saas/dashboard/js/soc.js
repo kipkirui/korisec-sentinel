@@ -227,6 +227,7 @@ const ICONS = {
   policy: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>`,
   agents: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="M8 14h.01"/><path d="M16 14h.01"/><path d="M12 14v2"/><path d="M12 18h.01"/></svg>`,
   audit: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 12 8 14l2 2"/><path d="m14 12 2 2-2 2"/></svg>`,
+  billing: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/></svg>`,
   settings: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>`,
 };
 
@@ -240,6 +241,7 @@ const NAV = [
   { href: "/dashboard/policy.html", label: "Policy", key: "policy" },
   { href: "/dashboard/agents.html", label: "Agents", key: "agents" },
   { href: "/dashboard/audit.html", label: "Audit", key: "audit" },
+  { href: "/dashboard/billing.html", label: "Billing", key: "billing" },
 ];
 
 export function mountShell({ page, title, eyebrow = "KoriSec" }) {
@@ -301,6 +303,7 @@ export function mountShell({ page, title, eyebrow = "KoriSec" }) {
               <ul class="dropdown-menu dropdown-menu-end shadow border-0" aria-labelledby="dash-user-menu">
                 <li><span class="dropdown-item-text"><span class="small text-secondary">Signed in</span><br><span class="dash-user-email-menu fw-medium">korisec.local</span></span></li>
                 <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item" href="/dashboard/billing.html">Billing</a></li>
                 <li><a class="dropdown-item" href="/dashboard/account.html">Account &amp; privacy</a></li>
                 <li><a class="dropdown-item" href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a></li>
                 <li><hr class="dropdown-divider"></li>

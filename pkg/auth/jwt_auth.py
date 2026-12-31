@@ -21,6 +21,7 @@ _JWT_DEFAULT = "dev-jwt-secret-change-in-prod"
 JWT_SECRET = read_secret("KORISEC_JWT_SECRET", default=_JWT_DEFAULT) or _JWT_DEFAULT
 JWT_ALGORITHM = "HS256"
 JWT_EXPIRY_SECONDS = 86400  # 24 hours
+TRIAL_DAYS = 14
 
 # In-memory user store (Phase 0).
 _users: dict[str, dict] = {}
@@ -68,12 +69,19 @@ def _verify_password(password: str, stored: str) -> bool:
 
 def _public_user(user: dict) -> dict:
     """Fields safe to return to the authenticated user or export."""
+    from pkg.billing.catalog import plan_includes_hosted_models
+
     tenant_id = user.get("tenant_id") or user["id"]
+    plan = user.get("plan") or "trial"
     return {
         "id": user["id"],
         "email": user["email"],
         "tenant_id": tenant_id,
         "created_at": user.get("created_at"),
+        "plan": plan,
+        "trial_ends_at": user.get("trial_ends_at"),
+        "hosted_models": plan_includes_hosted_models(plan),
+        "subscription_active": bool(user.get("billing_subscription_code")),
     }
 
 
@@ -82,12 +90,17 @@ def create_user(email: str, password: str) -> dict:
     if email in _users:
         raise ValueError("user already exists")
     user_id = secrets.token_hex(16)
+    now = time.time()
     user = {
         "id": user_id,
         "email": email,
         "tenant_id": user_id,
         "password_hash": _hash_password(password),
-        "created_at": time.time(),
+        "created_at": now,
+        "plan": "trial",
+        "trial_ends_at": now + TRIAL_DAYS * 86400,
+        "billing_customer_code": None,
+        "billing_subscription_code": None,
     }
     _users[email] = user
     return _public_user(user)
@@ -142,6 +155,49 @@ def _user_record_by_id(user_id: str) -> Optional[dict]:
         if u["id"] == user_id:
             return u
     return None
+
+
+def get_billing_record(user_id: str) -> Optional[dict]:
+    """Internal billing fields for checkout / webhooks."""
+    user = _user_record_by_id(user_id)
+    if user is None:
+        return None
+    return {
+        "id": user["id"],
+        "email": user["email"],
+        "plan": user.get("plan") or "trial",
+        "trial_ends_at": user.get("trial_ends_at"),
+        "billing_customer_code": user.get("billing_customer_code"),
+        "billing_subscription_code": user.get("billing_subscription_code"),
+    }
+
+
+def update_billing_record(user_id: str, **fields) -> Optional[dict]:
+    user = _user_record_by_id(user_id)
+    if user is None:
+        return None
+    allowed = {
+        "plan",
+        "trial_ends_at",
+        "billing_customer_code",
+        "billing_subscription_code",
+    }
+    for key, value in fields.items():
+        if key in allowed:
+            user[key] = value
+    return get_billing_record(user_id)
+
+
+def find_user_id_by_billing_customer(customer_code: str) -> Optional[str]:
+    for u in _users.values():
+        if u.get("billing_customer_code") == customer_code:
+            return u["id"]
+    return None
+
+
+def find_user_id_by_email(email: str) -> Optional[str]:
+    user = _users.get(email.strip().lower())
+    return user["id"] if user else None
 
 
 def export_user_account(user_id: str) -> Optional[dict]:
