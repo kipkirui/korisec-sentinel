@@ -100,6 +100,7 @@ class ProviderConnection:
             "fallbacks": self.fallbacks,
             "status": "connected" if self.has_credentials() else "disconnected",
             "source": self.source,
+            "key_visible": self.source == "api",
         }
 
 
@@ -150,7 +151,12 @@ class LLMProviderStore:
         self._path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
     def _sync_env_providers(self) -> None:
+        from pkg.llm.hosted_gateway import cloud_mode
+
         for pid, meta in PROVIDER_CATALOG.items():
+            # In multi-tenant Cloud, platform OpenRouter key is not a shared store entry.
+            if pid == "openrouter" and cloud_mode():
+                continue
             env_name = meta.get("env_api_key")
             key = read_secret(env_name) if env_name else None
             base = read_secret(meta["env_base_url"]) if meta.get("env_base_url") else None

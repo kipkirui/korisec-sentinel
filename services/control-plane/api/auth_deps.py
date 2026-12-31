@@ -97,10 +97,31 @@ async def require_dashboard_user(
 require_automation = require_scope("automation")
 require_admin = require_scope("*")
 
+
+async def automation_context(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
+):
+    """Automation auth plus optional dashboard user (JWT) for tenant-scoped LLM APIs."""
+    api_key, user = _resolve(credentials)
+    if api_key is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="missing or invalid Authorization header",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    if not api_key.has_scope("automation"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="API key lacks required scope: automation",
+        )
+    return {"api_key": api_key, "user": user}
+
+
 __all__ = [
     "bearer_scheme",
     "require_scope",
     "require_automation",
     "require_admin",
     "require_dashboard_user",
+    "automation_context",
 ]

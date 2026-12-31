@@ -41,6 +41,7 @@
       let routes = [];
       let providers = [];
       let me = null;
+      let usage = null;
       try {
         routes = (await api("/llm/routes")).routes || [];
       } catch {}
@@ -50,15 +51,33 @@
       try {
         me = await api("/auth/me");
       } catch {}
+      if (me?.hosted_models) {
+        try {
+          usage = await api("/llm/usage");
+        } catch {}
+      }
 
       const connected = providers.filter((m) => m.status === "connected").length;
+      const u = usage?.usage;
+      const usageCard = u
+        ? `<div class="card ks-surface-card mb-4">
+            <div class="card-body">
+              <h2 class="h6 fw-semibold">Included model usage (${esc(u.period || "this month")})</h2>
+              <p class="text-body-secondary small mb-2">
+                <strong>${esc(String(u.tokens_total))}</strong> / ${esc(String(u.token_limit))} tokens
+                · ${esc(String(u.requests_day))} requests today
+              </p>
+              ${u.blocked ? `<p class="text-danger small mb-0">${esc(u.block_reason || "Hosted access paused")}</p>` : `<p class="text-body-secondary small mb-0">Fair-use limits protect the platform—heavy workloads can move to BYOK Cloud or self-hosted.</p>`}
+            </div>
+          </div>`
+        : "";
       const modelNote = me?.hosted_models
         ? `<div class="alert alert-info border-0 small mb-4" role="note">
-            Your <strong>Cloud + AI</strong> plan includes hosted model routing—agents can run without connecting your own keys.
-            You may still add direct providers below to override defaults.
+            Your <strong>Cloud + AI</strong> plan uses <strong>KoriSec hosted models</strong>—our API credentials never appear in this UI.
+            Optional: connect your own providers below to override routing.
           </div>`
         : `<div class="alert alert-secondary border-0 small mb-4" role="note">
-            Keys stay on your install (encrypted at rest). You can also set <code>OPENROUTER_API_KEY</code> in <code>.env</code>.
+            Connect provider keys here (encrypted at rest). On self-hosted installs you can also set keys in <code>.env</code>.
           </div>`;
 
       el.innerHTML = `
@@ -67,6 +86,7 @@
           subtitle: "LLM routing",
           actionsHtml: '<button type="button" class="btn btn-outline-secondary btn-sm" id="btn-refresh">Refresh</button>',
         })}
+        ${usageCard}
         ${modelNote}
         <div class="card ks-surface-card mb-4">
           <div class="card-header bg-transparent border-bottom py-3">

@@ -5,7 +5,7 @@ KoriSec Cloud checkout uses the same subscription integration as the legacy SaaS
 | Plan ID | Price (USD) | Meaning |
 |---------|-------------|---------|
 | `cloud` | $49/mo | Customer brings model API keys |
-| `managed` | $99/mo | Platform routes inference via control-plane `OPENROUTER_API_KEY` |
+| `managed` | $99/mo | Platform routes inference via server-side platform key (see `docs/hosted-llm.md`) |
 
 Dashboard and marketing copy never name the payment processor.
 
