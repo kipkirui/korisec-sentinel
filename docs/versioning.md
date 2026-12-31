@@ -9,7 +9,7 @@ stay in sync without forking core code.
 | Repo | Visibility | What it contains |
 |------|------------|------------------|
 | `korisec` (this repo) | Public / OSS | Core engine: `pkg/`, `services/`, `sensors/`, `schemas/`, `deploy/helm/korisec/`, `tools/korisec-cli/`. Published as Docker images + Helm chart. |
-| `korisec-cloud` | Private | Marketing + SOC dashboard (`cloud/saas/`), billing UI, Cloud compose overlay. Consumes `korisec` engine images/chart — does **not** copy agent/schema source. Export: `tools/cloud/export_private_repo.py`. |
+| `korisec-cloud` | Private | Marketing + SOC dashboard (`saas/`), billing UI, Cloud compose overlay. https://github.com/kipkirui/korisec-cloud — consumes engine images/chart; does **not** copy agent/schema source. |
 
 ## Single source of truth
 
@@ -23,7 +23,7 @@ Every artifact in `korisec` derives from `VERSION`:
 - `deploy/helm/korisec/Chart.yaml` — `version` + `appVersion`
 - `deploy/helm/korisec/values.yaml` — `global.imageTag` + per-component `imageTag`
 - `tools/korisec-cli/pyproject.toml` — project `version`
-- `cloud/saas/shared/js/version.js` — Cloud UI version label & cache-bust query on dashboard CSS
+- `korisec-cloud` repo: `saas/shared/js/version.js` — Cloud UI version label (bump in Cloud repo on release)
 - `sensors/go_collector/go.mod` — Go module path (no SemVer field; Docker image tagged with `VERSION`)
 
 ## Bumping a release

@@ -19,7 +19,7 @@ KoriSec combines an always-on sensing layer, analysis/correlation agents, a poli
 
 ## Open-core split
 
-The **engine** (this repo, Apache 2.0) is separate from **KoriSec Cloud** (private): marketing, dashboard, billing UI, and commerce-enabled control-plane deploy. Cloud sources live under [`cloud/`](cloud/README.md); boundary details in [`docs/open-core-boundary.md`](docs/open-core-boundary.md).
+The **engine** (this repo, Apache 2.0) is separate from **KoriSec Cloud** (private): marketing, dashboard, billing UI, and commerce deploy. Cloud source: **https://github.com/kipkirui/korisec-cloud** (access required). Boundary: [`docs/open-core-boundary.md`](docs/open-core-boundary.md).
 
 ## Repository layout (§19)
 
@@ -29,7 +29,6 @@ korisec/
 ├── README.md
 ├── project_plan.md
 ├── korisec.yaml.example
-├── cloud/                # private commercial layer (export → korisec-cloud repo)
 ├── schemas/              # canonical JSON Schema ($id → korisec.com)
 ├── docs/                 # self-host docs (mirrored selectively to korisec.com)
 ├── deploy/

@@ -1,7 +1,5 @@
-# Cloud billing (moved)
+# Cloud billing
 
-Subscription checkout and Paystack operator setup are **KoriSec Cloud** concerns, not self-hosted engine installs.
+Subscription checkout and Paystack configuration are documented in the private **korisec-cloud** repository (`docs/billing-setup.md`).
 
-See **`cloud/docs/billing-setup.md`** in the monorepo (or the same path in the private `korisec-cloud` repository).
-
-Enable routes on the control plane with `cloud/docker-compose.cloud.yml` or `KORISEC_CLOUD_COMMERCE=true`. Overview: [open-core-boundary.md](open-core-boundary.md).
+Enable billing routes on the control plane with `KORISEC_CLOUD_COMMERCE=true` and the compose overlay shipped in that repo. Overview: [open-core-boundary.md](open-core-boundary.md).

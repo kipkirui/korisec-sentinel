@@ -36,17 +36,17 @@ INGEST_MAIN = REPO / "services" / "ingest" / "main.py"
 CHART_YAML = REPO / "deploy" / "helm" / "korisec" / "Chart.yaml"
 VALUES_YAML = REPO / "deploy" / "helm" / "korisec" / "values.yaml"
 CLI_PYPROJECT = REPO / "tools" / "korisec-cli" / "pyproject.toml"
-def _cloud_saas_root() -> Path:
+def _cloud_saas_root() -> Path | None:
     for rel in ("cloud/saas", "saas"):
         root = REPO / rel
         if (root / "shared" / "js").is_dir():
             return root
-    return REPO / "cloud" / "saas"
+    return None
 
 
 CLOUD_SAAS = _cloud_saas_root()
-SAAS_VERSION_JS = CLOUD_SAAS / "shared" / "js" / "version.js"
-SAAS_DASHBOARD = CLOUD_SAAS / "dashboard"
+SAAS_VERSION_JS = (CLOUD_SAAS / "shared" / "js" / "version.js") if CLOUD_SAAS else None
+SAAS_DASHBOARD = (CLOUD_SAAS / "dashboard") if CLOUD_SAAS else None
 
 SEMVER_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$")
 
@@ -93,12 +93,13 @@ def set_version(new: str) -> None:
     # values.yaml: global + all per-component imageTag lines
     replace_in_file(VALUES_YAML, r'^  imageTag: "[^"]+"$', f'  imageTag: "{new}"', count=0)
 
-    SAAS_VERSION_JS.parent.mkdir(parents=True, exist_ok=True)
-    SAAS_VERSION_JS.write_text(
-        "/** Synced by tools/version/bump.py from repo VERSION — do not edit by hand. */\n"
-        f'export const KORISEC_VERSION = "{new}";\n'
-    )
-    if SAAS_DASHBOARD.is_dir():
+    if SAAS_VERSION_JS is not None and SAAS_DASHBOARD is not None:
+        SAAS_VERSION_JS.parent.mkdir(parents=True, exist_ok=True)
+        SAAS_VERSION_JS.write_text(
+            "/** Synced by tools/version/bump.py from repo VERSION — do not edit by hand. */\n"
+            f'export const KORISEC_VERSION = "{new}";\n'
+        )
+    if SAAS_DASHBOARD is not None and SAAS_DASHBOARD.is_dir():
         for html in SAAS_DASHBOARD.glob("*.html"):
             text = html.read_text()
             new_text = text

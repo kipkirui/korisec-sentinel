@@ -1,0 +1,16 @@
+name: Open-core boundary
+
+on:
+  pull_request:
+    branches: [main, master]
+  push:
+    branches: [main, master]
+
+jobs:
+  public-engine-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Private Cloud paths must not exist on public engine
+        run: python tools/cloud/prepare_public_engine.py --check

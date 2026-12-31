@@ -750,18 +750,17 @@ korisec/
 ├── tools/
 │   ├── korisec-cli/             # operator CLI (approve, fight-mode, status)
 │   └── schema-publish/          # push schemas to docs site
-├── cloud/                       # commercial layer → private korisec-cloud repo
-│   ├── saas/                    # marketing + SOC dashboard static site
-│   └── docker-compose.cloud.yml # commerce overlay for control-plane
 └── .github/workflows/           # CI, image build, security scan
 ```
+
+Commercial UI and Cloud deploy live in the private **korisec-cloud** GitHub repo (not in this tree). See `docs/open-core-boundary.md`.
 
 ### 19.2 Open-core boundary
 
 | Layer | Visibility | Contents |
 |-------|------------|----------|
 | Engine | Public Apache 2.0 | `pkg/`, `services/`, `agents/`, `deploy/` (base compose), `schemas/`, self-host `docs/` |
-| Cloud | Private | `cloud/saas/`, billing UI, Paystack env, `KORISEC_CLOUD_COMMERCE` deploy |
+| Cloud | Private repo | Marketing + SOC dashboard, billing UI, `docker-compose.cloud.yml`, Paystack env |
 
 Control plane mounts `/billing/*` and hosted LLM metering HTTP routes only when `KORISEC_CLOUD_COMMERCE` or `KORISEC_CLOUD_MODE` is enabled (`pkg/core/commerce.py`).
 
