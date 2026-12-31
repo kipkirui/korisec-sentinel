@@ -36,7 +36,7 @@ export async function toast(containerId, message, type = "error") {
   const container = document.getElementById(containerId);
   if (!container) return;
   container.innerHTML = `
-    <div class="alert alert-${type}" role="alert">${escapeHtml(message)}</div>
+    <div class="alert alert-${type === "success" ? "success" : "error"}" role="alert">${escapeHtml(message)}</div>
   `;
   setTimeout(() => {
     const el = container.firstElementChild;

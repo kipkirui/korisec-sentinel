@@ -1,22 +1,25 @@
-// Shared KoriSec SOC dashboard module.
+// Shared KoriSec dashboard module.
+// Postiz-inspired shell: dark sidebar, top bar, connected AI models + repos.
 // Wraps the control-plane HTTP API (§20) with bearer-token auth (§20 auth).
-// Reimagined for the defense swarm: campaigns, actions, policy, agents, audit.
 
-import { getApiKey, setApiKey, clearApiKey, apiDetail, esc, fmtDate, toast } from "/shared/js/api-key.js";
+import { apiDetail, esc, fmtDate } from "/shared/js/api-key.js";
 import { initTheme, themeToggleButton } from "/shared/js/theme.js";
 
 export const API_BASE = (window.KORISEC_API_BASE || "http://127.0.0.1:9090").replace(/\/$/, "");
 
+const TOKEN_KEY = "korisec_token";
+
 export function getToken() {
-  return getApiKey();
+  return localStorage.getItem(TOKEN_KEY);
 }
 
 export function setToken(key) {
-  setApiKey(key);
+  if (key) localStorage.setItem(TOKEN_KEY, key);
+  else localStorage.removeItem(TOKEN_KEY);
 }
 
 export function clearToken() {
-  clearApiKey();
+  localStorage.removeItem(TOKEN_KEY);
 }
 
 async function parseBody(res) {
@@ -64,7 +67,7 @@ export function statusPill(status) {
     contained: "badge-sev-warn",
     remediated: "badge-sev-ok",
     false_positive: "badge-sev-muted",
-    pending: "badge-sev-warn",
+    pending: "badge-sev-muted",
     approved: "badge-sev-ok",
     denied: "badge-sev-err",
     executed: "badge-sev-ok",
@@ -75,8 +78,23 @@ export function statusPill(status) {
   return `<span class="badge ${cls}">${esc(status)}</span>`;
 }
 
+const ICONS = {
+  overview: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>`,
+  models: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>`,
+  repos: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>`,
+  campaigns: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>`,
+  actions: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>`,
+  code: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>`,
+  policy: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 1v6M12 17v6M19.21 5.24l-5.63 5.63M6.41 18.76l5.63-5.63"/></svg>`,
+  agents: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="10" r="1"/><circle cx="12" cy="15" r="1"/><circle cx="12" cy="20" r="1"/></svg>`,
+  audit: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>",
+  settings: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82-.33l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1.51-1A1.65 1.65 0 0 0 22 12c0-1.07-.67-2-1.6-2.39z"/></svg>",
+};
+
 const NAV = [
   { href: "/dashboard/", label: "Overview", key: "overview" },
+  { href: "/dashboard/models.html", label: "AI models", key: "models" },
+  { href: "/dashboard/repos.html", label: "Repositories", key: "repos" },
   { href: "/dashboard/campaigns.html", label: "Campaigns", key: "campaigns" },
   { href: "/dashboard/actions.html", label: "Actions", key: "actions" },
   { href: "/dashboard/code.html", label: "Code defense", key: "code" },
@@ -85,38 +103,58 @@ const NAV = [
   { href: "/dashboard/audit.html", label: "Audit", key: "audit" },
 ];
 
-export function mountShell({ page, title, eyebrow = "KoriSec SOC" }) {
+export function mountShell({ page, title, eyebrow = "KoriSec" }) {
   const root = document.getElementById("dash-root");
   if (!root) return;
+  const activeItem = NAV.find((n) => n.key === page);
   root.innerHTML = `
-    <div class="dash-layout">
+    <div class="dash-shell">
       <aside class="dash-sidebar">
         <div class="dash-brand">
-          <img data-logo src="/assets/vector/default-monochrome-black.svg" alt="Korisec">
-          <div class="dash-brand-name">Korisec SOC</div>
+          <div class="dash-brand-mark">
+            <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="22" height="22" x="3" y="3" rx="6" stroke="currentColor"/><path d="M9 9h10M11 15h6M12 22h4" stroke="currentColor" stroke-linecap="round"/></svg>
+          </div>
+          <div class="dash-brand-name">KoriSec</div>
+          <div class="dash-brand-sub">AI defense</div>
         </div>
         <nav class="dash-nav" aria-label="SOC">
-          ${NAV.map((item) => `
-            <a href="${item.href}" class="${item.key === page ? "active" : ""}">${esc(item.label)}</a>
-          `).join("")}
+          ${NAV.map((item) => {
+            const active = item.key === page;
+            return `
+              <a href="${item.href}" class="${active ? "active" : ""}">
+                <span class="nav-icon">${ICONS[item.key] || ICONS.overview}</span>
+                <span class="nav-label">${esc(item.label)}</span>
+              </a>
+            `;
+          }).join("")}
         </nav>
         <div class="dash-sidebar-foot">
-          <div class="dash-user-email">Bearer session active</div>
-          <button class="btn btn-ghost dash-logout" type="button" id="dash-logout">Sign out</button>
+          <div class="dash-session">Session: <span class="mono">bearer active</span></div>
+          <button class="btn btn-ghost btn-sm dash-logout" type="button" id="dash-logout">Sign out</button>
         </div>
       </aside>
-      <main class="dash-main">
-        <div class="dash-top">
-          <div>
+      <div class="dash-body">
+        <header class="dash-topbar">
+          <div class="dash-topbar-left">
             <p class="dash-eyebrow">${esc(eyebrow)}</p>
-            <h1>${esc(title)}</h1>
+            <h1 class="dash-title">${esc(title)}</h1>
           </div>
-          <div class="dash-actions">
+          <div class="dash-topbar-right">
             ${themeToggleButton("Switch theme")}
+            <button class="btn btn-ghost btn-sm" id="btn-notify" aria-label="Notifications">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            </button>
+            <div class="dash-user">
+              <div class="dash-user-avatar">KS</div>
+              <div class="dash-user-meta">
+                <div class="dash-user-name">Operator</div>
+                <div class="dash-user-email">korisec.local</div>
+              </div>
+            </div>
           </div>
-        </div>
-        <div id="dash-content"></div>
-      </main>
+        </header>
+        <div class="dash-content" id="dash-content"></div>
+      </div>
     </div>`;
 
   document.getElementById("dash-logout")?.addEventListener("click", () => {

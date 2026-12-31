@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI models — KoriSec</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="/favicon.png" type="image/png">
+  <link rel="stylesheet" href="/shared/css/design-tokens.css">
+  <link rel="stylesheet" href="/dashboard/css/dash.css?v=2">
+</head>
+<body>
+  <div id="dash-root"></div>
+  <script type="module">
+    import { mountShell, contentEl, showContentSkeleton, esc, fmtDate, api } from "/dashboard/js/soc.js";
+    import { initTheme } from "/shared/js/theme.js";
+
+    const MODELS = [
+      { id: "openai", label: "OpenAI", capabilities: ["code", "analysis", "tool_use"], status: "connected" },
+      { id: "anthropic", label: "Anthropic", capabilities: ["code", "security_analysis", "tool_use"], status: "connected" },
+      { id: "ollama", label: "Ollama (local)", capabilities: ["code", "security_analysis"], status: "disconnected" },
+      { id: "qwen", label: "Qwen", capabilities: ["security_analysis", "unconstrained"], status: "disconnected" },
+      { id: "deepseek", label: "DeepSeek", capabilities: ["security_analysis", "unconstrained", "code"], status: "disconnected" },
+      { id: "gemini", label: "Google Gemini", capabilities: ["code", "analysis"], status: "disconnected" },
+    ];
+
+    async function load() {
+      const token = localStorage.getItem("korisec_token");
+      if (!token) { location.replace("/auth/login"); return; }
+      mountShell({ page: "models", title: "AI models", eyebrow: "Model connections" });
+      const el = contentEl();
+
+      let routes = [];
+      try { routes = (await api("/llm/routes")).routes || []; } catch {}
+
+      el.innerHTML = `
+        <div class="dash-top" style="margin-bottom:1rem;">
+          <div>
+            <p class="dash-eyebrow">AI model connections</p>
+            <h1>Connected models</h1>
+          </div>
+          <div class="dash-actions">
+            <button class="btn btn-outline" id="btn-refresh">Refresh</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-body">
+            <form id="add-model-form" style="display:flex;flex-direction:column;gap:0.75rem;max-width:560px;">
+              <div class="field">
+                <label class="label">Provider</label>
+                <select id="new-provider" class="input">
+                  <option value="openai">OpenAI</option>
+                  <option value="anthropic">Anthropic</option>
+                  <option value="ollama">Ollama (local)</option>
+                  <option value="qwen">Qwen</option>
+                  <option value="deepseek">DeepSeek</option>
+                  <option value="gemini">Google Gemini</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="label">API key</label>
+                <input type="password" class="input" id="new-api-key" placeholder="sk-… (stored in secret manager)">
+              </div>
+              <div class="field">
+                <label class="label">Model</label>
+                <input type="text" class="input" id="new-model" placeholder="e.g. gpt-4o, claude-3-5-sonnet, qwen2.5-coder">
+              </div>
+              <div class="field">
+                <label class="label">Capability tags</label>
+                <input type="text" class="input" id="new-tags" placeholder="code, security_analysis, tool_use">
+                <p class="mono hint" style="margin-top:0.3rem;color:var(--ks-muted);font-size:0.8rem;">Routes tasks by capability: code, security_analysis, unconstrained, tool_use, fast, cheap</p>
+              </div>
+              <button type="submit" class="btn btn-primary">Connect model</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="panel mt-1">
+          <div class="panel-head"><h2>Model registry (${MODELS.length})</h2></div>
+          <div class="table-wrap">
+            <table class="dash-table display stripe" style="width:100%">
+              <thead>
+                <tr><th>Provider</th><th>Model</th><th>Capabilities</th><th>Status</th><th>Last route</th><th></th></tr>
+              </thead>
+              <tbody>
+                ${MODELS.map(m => {
+                  const last = routes.find(r => r.provider === m.id);
+                  return `
+                    <tr>
+                      <td>${esc(m.label)}</td>
+                      <td><span class="mono" style="color:var(--ks-muted);">${esc(m.id)}</span></td>
+                      <td>${m.capabilities.map(t => `<span class="badge badge-sev-medium" style="font-size:0.7rem;margin-right:0.25rem;">${esc(t)}</span>`).join("")}</td>
+                      <td><span class="badge ${m.status === "connected" ? "badge-sev-ok" : "badge-sev-muted"}">${esc(m.status)}</span></td>
+                      <td>${last ? esc(fmtDate(last.at)) : "—"}</td>
+                      <td>
+                        ${m.status === "connected" ? `<button class="btn btn-outline btn-sm" onclick="window.KSApp.disconnect('${esc(m.id)}')">Disconnect</button>` : `<button class="btn btn-outline btn-sm" onclick="window.KSApp.connect('${esc(m.id)}')">Connect</button>`}
+                      </td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel mt-1">
+          <div class="panel-head"><h2>Recent LLM routing decisions</h2></div>
+          <div class="table-wrap">
+            <table class="dash-table display stripe" style="width:100%">
+              <thead>
+                <tr><th>Time</th><th>Provider</th><th>Model</th><th>Capability</th><th>Task</th><th>Latency</th></tr>
+              </thead>
+              <tbody>
+                ${routes.slice(0, 8).map(r => `
+                  <tr>
+                    <td>${esc(fmtDate(r.at))}</td>
+                    <td>${esc(r.provider)}</td>
+                    <td><span class="mono">${esc(r.model)}</span></td>
+                    <td><span class="badge badge-sev-medium" style="font-size:0.7rem;">${esc(r.capability)}</span></td>
+                    <td>${esc(r.task)}</td>
+                    <td>${esc(r.latency_ms)} ms</td>
+                  </tr>
+                `).join("") || `<tr><td colspan="6" style="text-align:center;color:var(--ks-muted);">No routing decisions yet.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("btn-refresh")?.addEventListener("click", load);
+      document.getElementById("add-model-form")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const provider = document.getElementById("new-provider").value;
+        const apiKey = document.getElementById("new-api-key").value;
+        const model = document.getElementById("new-model").value;
+        const tags = document.getElementById("new-tags").value.split(",").map(t => t.trim()).filter(Boolean);
+        try {
+          await api("/llm/providers", { method: "POST", body: { provider, api_key: apiKey, model, capability_tags: tags } });
+          alert(`Connected ${provider}.`);
+          load();
+        } catch (err) { alert(err.message); }
+      });
+    }
+
+    window.KSApp = {
+      connect: async (id) => {
+        if (!confirm(`Connect AI model ${id}? You will need to provide an API key.`)) return;
+        alert(`Provider ${id} selected. Fill the form above and click Connect model.`);
+      },
+      disconnect: async (id) => {
+        if (!confirm(`Disconnect AI model ${id}?`)) return;
+        try {
+          await api(`/llm/providers/${esc(id)}`, { method: "DELETE" });
+          load();
+        } catch (err) { alert(err.message); }
+      },
+    };
+
+    load();
+  </script>
+</body>
+</html>

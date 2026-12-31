@@ -1,0 +1,9 @@
+# KoriSec — korisec.com
+
+> Open-source defense agentic swarm. Cloud-hosted (KoriSec Cloud) or self-hosted free (Apache 2.0).
+
+## Key pages
+- https://korisec.com/ — product overview
+- https://korisec.com/docs/ — documentation
+- https://korisec.com/deploy/ — self-host guide
+- https://github.com/KoriSec/v2 — source and project plan

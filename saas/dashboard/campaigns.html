@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex, nofollow">
   <link rel="icon" href="/favicon.png" type="image/png">
   <link rel="stylesheet" href="/shared/css/design-tokens.css">
-  <link rel="stylesheet" href="/dashboard/css/dash.css?v=1">
+  <link rel="stylesheet" href="/dashboard/css/dash.css?v=2">
 </head>
 <body>
   <div id="dash-root"></div>
@@ -19,7 +19,7 @@
     const viewId = params.get("id");
 
     async function load() {
-      const token = localStorage.getItem("korisec_api_key");
+      const token = localStorage.getItem("korisec_token");
       if (!token) { location.replace("/auth/login"); return; }
       mountShell({ page: "campaigns", title: viewId ? "Campaign detail" : "Campaigns", eyebrow: "Attack campaigns" });
       const el = contentEl();
@@ -154,3 +154,4 @@
   </script>
 </body>
 </html>
+

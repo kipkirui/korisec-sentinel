@@ -24,8 +24,14 @@ export function applyTheme(root, theme) {
   });
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.setAttribute("content", theme === "dark" ? "#12181e" : "#ffffff");
+    meta.setAttribute("content", theme === "dark" ? "#0a0a0a" : "#fafafa");
   }
+  document.querySelectorAll("#theme-toggle").forEach((btn) => {
+    btn.setAttribute(
+      "aria-label",
+      theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
+    );
+  });
 }
 
 export function themeToggleButton(label) {

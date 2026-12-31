@@ -1,16 +1,21 @@
-# KoriSec — Defense Agentic Swarm
+# KoriSec — AI cybersecurity that fights back
 
-Open-source, self-hosted multi-agent system that continuously monitors,
-analyzes, adapts, and responds to automated and swarm-style attacks in
-real time. See [`project_plan.md`](project_plan.md) for the authoritative
-product and engineering plan.
+The **Postiz of cybersecurity**: instead of connecting social media platforms, you connect AI models. Instead of scheduling posts, KoriSec continuously scans your repositories, detects attacks in real time, and auto-remediates threats — with you in control via Fight Mode.
+
+Open-source, self-hosted multi-agent system that continuously monitors, analyzes, adapts, and responds to automated and swarm-style attacks in real time. See [`project_plan.md`](project_plan.md) for the authoritative product and engineering plan.
 
 ## What it is
 
-KoriSec combines an always-on sensing layer, analysis/correlation agents,
-a policy-driven orchestration layer ("Fight Mode"), action agents that can
-block, deceive, patch, and deploy, and a continuous improvement/red-teaming
-loop — all self-hosted, with no vendor telemetry by default.
+KoriSec combines an always-on sensing layer, analysis/correlation agents, a policy-driven orchestration layer ("Fight Mode"), action agents that can block, deceive, patch, and deploy, and a continuous improvement/red-teaming loop — all self-hosted, with no vendor telemetry by default.
+
+**Core model:** connect AI models (OpenAI, Anthropic, Ollama, Qwen, DeepSeek, Gemini…) to your repositories (GitHub, GitLab, Gitea). Agents read your code during active attacks, find the vulnerability being probed, draft patches with tests, and deploy — detect → analyze → code fix → deploy in one loop.
+
+## Deployment: hosted cloud or open-source self-hosted
+
+| Profile | Description |
+|---------|-------------|
+| **KoriSec Cloud (hosted)** | Managed control plane + dashboard. From $49/mo. Zero ops. |
+| **Self-hosted (open source)** | Apache 2.0. One-command Docker Compose install. Bring your own models, keys, and logs. Air-gapped / local-model mode available. |
 
 ## Repository layout (§19)
 
@@ -39,6 +44,7 @@ korisec/
 
 ## Quick start (Phase 0–1, Docker Compose)
 
+**Self-hosted:**
 ```bash
 cd deploy/docker-compose
 cp .env.example .env
@@ -46,11 +52,13 @@ cp .env.example .env
 docker compose up -d
 ```
 
+**Hosted (KoriSec Cloud):** sign up at [korisec.com/auth/signup](https://korisec.com/auth/signup) for a 14-day trial — managed control plane, zero ops.
+
 This brings up Postgres, Redis, the control plane, ingest API, an optional
 LLM router, the agent worker, UI, and honeypot. See
 [§19.3](project_plan.md#193-runtime-processes-docker-compose-v1) for the
-container map and [§20](project_plan.md#20-control-plane-api-surface) for
-the control plane API.
+container map and [§20](project_plan.md#20-control-plane-api-surface) for the
+control plane API.
 
 ## Configuration
 

@@ -3,26 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Korisec — Website security monitoring</title>
-  <meta name="description" content="Website security monitoring for small businesses. A–F score, plain-English fixes, and alerts from $29/month. Free quick scan — no signup.">
+  <title>KoriSec — Defense agentic swarm for your stack</title>
+  <meta name="description" content="Open-source AI agents that detect swarm attacks, read your code live, ship patches, and block threats in minutes. Run on KoriSec Cloud or self-host free on your infrastructure.">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
   <link rel="canonical" href="https://korisec.com/">
   <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml">
   <link rel="alternate" type="text/plain" title="LLM site index" href="/llms.txt">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#fafafa">
   <meta name="color-scheme" content="light dark">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://korisec.com/">
-  <meta property="og:title" content="Korisec — Website security monitoring">
-  <meta property="og:description" content="Website security monitoring for small businesses. A–F score, plain-English fixes, and alerts from $29/month. Free quick scan — no signup.">
-  <meta property="og:site_name" content="Korisec">
+  <meta property="og:title" content="KoriSec — Defense agentic swarm for your stack">
+  <meta property="og:description" content="Same open-source swarm—run it on KoriSec Cloud or self-host free. Detect, patch, and deploy before attacker swarms adapt.">
+  <meta property="og:site_name" content="KoriSec">
+  <meta property="og:image" content="https://korisec.com/assets/og.png">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Korisec — Website security monitoring">
-  <meta name="twitter:description" content="Website security monitoring for small businesses. A–F score, plain-English fixes, and alerts from $29/month. Free quick scan — no signup.">
-  <link rel="icon" href="/favicon.png" type="image/png" sizes="32x32">
-  <link rel="apple-touch-icon" href="/favicon.png">
+  <meta name="twitter:title" content="KoriSec — Defense agentic swarm for your stack">
+  <meta name="twitter:description" content="Open-source defense swarm. Cloud-hosted or self-hosted—your choice.">
+  <meta name="twitter:image" content="https://korisec.com/assets/og.png">
+  <link rel="icon" href="/assets/favicon.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/assets/favicon.png">
+  <script src="/shared/js/theme-init.js"></script>
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -30,76 +31,57 @@
     {
       "@type": "Organization",
       "@id": "https://korisec.com/#organization",
-      "name": "Korisec",
+      "name": "KoriSec",
       "url": "https://korisec.com",
-      "logo": { "@type": "ImageObject", "url": "/assets/vector/default.svg" },
+      "logo": { "@type": "ImageObject", "url": "https://korisec.com/assets/vector/default.svg" },
       "contactPoint": {
         "@type": "ContactPoint",
         "contactType": "customer support",
-        "email": "hello@korisec.com",
-        "url": "https://korisec.com/privacy.html"
+        "email": "hello@korisec.com"
       },
-      "description": "Website security monitoring for small businesses — plain-English fixes, A–F scores, and alerts."
-    },
-    {
-      "@type": "WebSite",
-      "@id": "https://korisec.com/#website",
-      "url": "https://korisec.com",
-      "name": "Korisec",
-      "description": "Website security monitoring for small businesses with plain-English fixes, A–F scoring, and alerts from $29/month.",
-      "publisher": { "@id": "https://korisec.com/#organization" },
-      "inLanguage": "en"
-    },
-    {
-      "@type": "WebPage",
-      "@id": "https://korisec.com/#webpage",
-      "url": "https://korisec.com/",
-      "name": "Korisec — Website security monitoring",
-      "description": "Website security monitoring for small businesses. A–F score, plain-English fixes, and alerts from $29/month.",
-      "isPartOf": { "@id": "https://korisec.com/#website" },
-      "about": { "@id": "https://korisec.com/#organization" }
+      "description": "Open-source defense agentic swarm—cloud-hosted or self-hosted."
     },
     {
       "@type": "SoftwareApplication",
       "@id": "https://korisec.com/#app",
-      "name": "Korisec",
+      "name": "KoriSec",
       "applicationCategory": "SecurityApplication",
-      "operatingSystem": "Web",
+      "operatingSystem": "Web, Linux",
       "url": "https://korisec.com",
-      "image": "/assets/og.png",
-      "description": "Website security monitoring for small businesses. Free quick scan, A–F score, plain-English fixes, and alerts.",
-      "offers": {
-        "@type": "AggregateOffer",
-        "lowPrice": "29",
-        "highPrice": "199",
-        "priceCurrency": "USD",
-        "offerCount": "3"
-      },
-      "publisher": { "@id": "https://korisec.com/#organization" }
+      "description": "AI agent swarm for real-time attack detection, code-level remediation, and adaptive blocking.",
+      "offers": [
+        { "@type": "Offer", "name": "Self-hosted", "price": "0", "priceCurrency": "USD" },
+        { "@type": "Offer", "name": "KoriSec Cloud", "price": "49", "priceCurrency": "USD" }
+      ]
     }
   ]
 }
   </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
   <link rel="stylesheet" href="/shared/css/design-tokens.css">
-  <link rel="stylesheet" href="/landing/css/site.css?v=1">
+  <link rel="stylesheet" href="/landing/css/site.css?v=5">
+  <link rel="stylesheet" href="/shared/css/bootstrap-bridge.css?v=2">
+  <link rel="stylesheet" href="/shared/css/internal-pages.css?v=1">
 </head>
-<body>
-  <div class="site-shell">
+<body class="landing">
+  <div class="site-shell d-flex flex-column min-vh-100">
     <header class="site-header">
       <div class="container inner">
-        <a href="/" aria-label="Korisec home" class="brand-link">
-          <img class="brand-logo" data-logo src="/assets/vector/default-monochrome-black.svg" alt="Korisec" width="140" height="32">
+        <a href="/" class="brand-link" aria-label="KoriSec home">
+          <img class="brand-logo" data-logo src="/assets/vector/default-monochrome-black.svg" alt="KoriSec" width="132" height="30">
         </a>
         <nav id="site-nav" class="site-nav" aria-label="Main">
-          <a href="/" class="active">Home</a>
-          <a href="/pricing.html">Pricing</a>
-          <a href="/cve/">CVE Tracker</a>
-          <a href="/blog/">Blog</a>
+          <a href="#product">Product</a>
+          <a href="#how-it-works">How it works</a>
+          <a href="#pricing">Pricing</a>
+          <a href="/docs/">Docs</a>
         </nav>
         <div class="nav-actions">
-          <a class="btn-outline d-none d-md-inline-flex" href="/auth/login">Log in</a>
-          <a class="btn-primary" href="/auth/signup">Start free trial</a>
+          <a class="btn btn-ghost d-none d-md-inline-flex" href="/auth/login">Log in</a>
+          <a class="btn btn-lp-primary d-none d-md-inline-flex" href="/auth/signup">Start on Cloud</a>
+          <a class="btn btn-ghost d-md-none" href="/deploy/">Self-host</a>
           <button type="button" id="theme-toggle" class="theme-toggle btn-ghost" aria-label="Switch theme">
             <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.75"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>
             <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.5 13.4A8.2 8.2 0 0 1 10.6 3.5 7.4 7.4 0 1 0 20.5 13.4Z" stroke="currentColor" stroke-width="1.75"/></svg>
@@ -113,219 +95,266 @@
 
     <main>
       <section class="hero">
-        <div class="container">
-          <p class="hero-badge">Free quick check · No signup required</p>
-          <h1 class="hero-title">
-            <span class="hero-title-line">Is your website safe?</span>
-            <span class="hero-title-line"><em class="hero-accent">Let's find out</em></span>
-            <span class="hero-title-line">— in plain English.</span>
-          </h1>
-          <p class="hero-lead">
-            Built for small businesses and agency client sites. Korisec finds what's risky on your
-            site, explains it in plain English, and alerts you when something critical shows up.
-          </p>
-          <form id="scan-form" class="scan-bar" novalidate>
-            <div class="input-group">
-              <label class="sr-only" for="scan-domain">Website address</label>
-              <input type="url" class="input" id="scan-domain" name="domain" placeholder="yourshop.com" autocomplete="url" required>
-              <button type="submit" id="scan-submit" class="btn btn-primary">Scan free</button>
+        <div class="hero-glow" aria-hidden="true"></div>
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <p class="hero-eyebrow">
+              <span class="pill pill-oss">Open source</span>
+              <span class="pill">Apache 2.0</span>
+              <span class="pill">Cloud or self-host</span>
+            </p>
+            <h1 class="hero-title">
+              Match attacker swarms<br>
+              <span class="hero-gradient">with a defense swarm.</span>
+            </h1>
+            <p class="hero-lead">
+              KoriSec is a coordinated fleet of AI agents that sense attacks in real time, reason over your
+              <em>live codebase</em>, ship patches with tests, and adapt blocks in minutes—not an eight-hour war room.
+            </p>
+            <div class="hero-cta-row">
+              <a class="btn btn-lp-primary btn-lg" href="/auth/signup">Start on KoriSec Cloud</a>
+              <a class="btn btn-lp-secondary btn-lg" href="/deploy/">Self-host free</a>
             </div>
-            <label class="scan-consent">
-              <input type="checkbox" id="scan-consent" name="consent" required>
-              <span>I own this website or have permission to scan it, and I agree to the <a href="/terms.html">Terms of Use</a> and <a href="/privacy.html">Privacy Policy</a>.</span>
-            </label>
-          </form>
-          <p class="hero-note">Quick check covers HTTPS, browser protections &amp; blacklists. Full trial unlocks all 13 checks — no card required.</p>
-          <div class="hero-cta-row">
-            <a class="btn btn-primary" href="/auth/signup">Start 14-day free trial</a>
-            <a class="btn btn-outline" href="/pricing.html">See pricing</a>
+            <p class="hero-subcta">
+              Same product, two deployments: we operate the control plane for you, or you run the full swarm on your metal—no feature hostages.
+            </p>
+          </div>
+          <div class="hero-visual" aria-label="Product preview">
+            <div class="preview-window">
+              <div class="preview-chrome">
+                <span></span><span></span><span></span>
+                <div class="preview-title">korisec · fight mode</div>
+              </div>
+              <div class="preview-body">
+                <div class="preview-alert">
+                  <span class="dot dot-live"></span>
+                  <div>
+                    <strong>Campaign #8841</strong>
+                    <span>Distributed OTP guessing · 1,438 IPs · critical</span>
+                  </div>
+                </div>
+                <div class="preview-agents">
+                  <div class="agent-pill"><span class="agent-dot ok"></span> Sensors</div>
+                  <div class="agent-pill"><span class="agent-dot ok"></span> Analysts</div>
+                  <div class="agent-pill active"><span class="agent-dot busy"></span> Patcher</div>
+                  <div class="agent-pill"><span class="agent-dot ok"></span> Blockers</div>
+                </div>
+                <div class="preview-code">
+                  <div class="preview-code-label">verifyOtp · rate limit fix</div>
+                  <pre class="mono"><span class="c-muted">// src/auth/otp.ts</span>
++ limit per code + account
+- limit per IP only
+<span class="c-ok">✓ tests added · PR #412 opened</span></pre>
+                </div>
+                <div class="preview-metrics">
+                  <div><span class="metric-val">&lt; 2m</span><span class="metric-lbl">contain</span></div>
+                  <div><span class="metric-val">47m</span><span class="metric-lbl">patch live</span></div>
+                  <div><span class="metric-val">0</span><span class="metric-lbl">human steps*</span></div>
+                </div>
+              </div>
+            </div>
+            <p class="preview-footnote">*with Fight Mode policy · you stay in control</p>
           </div>
         </div>
       </section>
 
-      <section class="section section-divider section-divider--spaced">
-        <div class="container text-center">
-          <p class="section-lead centered mb-0">Trusted by small businesses running WordPress shops, WooCommerce stores, and agency client sites.</p>
+      <section class="logo-strip section-tight">
+        <div class="container">
+          <p class="strip-label">Built for teams who ship fast and can’t afford slow defense</p>
+          <div class="strip-pills">
+            <span>Bring your own models</span>
+            <span>GitHub · GitLab · Gitea</span>
+            <span>Air-gappable</span>
+            <span>No telemetry by default</span>
+          </div>
         </div>
       </section>
 
-      <section class="section">
+      <section id="product" class="section">
         <div class="container">
-          <p class="section-label text-center">How it works</p>
-          <h2 class="section-title text-center">Security checks without the jargon</h2>
-          <div class="steps-grid">
-            <article class="step-card">
-              <div class="step-num">1</div>
-              <h3>Enter your website</h3>
-              <p>Type your shop or business URL. We run automated checks in a few minutes. No plugin is required for a free public check.</p>
+          <p class="section-kicker">The problem</p>
+          <h2 class="section-title left">Attacker swarms don’t wait for your on-call.</h2>
+          <p class="section-lead left max-640">
+            Thousands of rotating IPs, residential proxies, and OTP hammering hit when your team is offline.
+            Static rules lag one wave behind. KoriSec treats every adaptation as a new problem for specialized agents—not a ticket queue.
+          </p>
+          <div class="bento bento-problem">
+            <article class="bento-card bento-wide">
+              <h3>Software factory, not another alert</h3>
+              <p>Detect → correlate → read code → patch → canary deploy → learn. Parallel agents work the incident while blockers choke the wave.</p>
+              <ul class="bento-list">
+                <li>Immutable audit trail for every model call and action</li>
+                <li>Policy gates and kill switch on high-impact moves</li>
+                <li>Sub-minute containment for known swarm patterns</li>
+              </ul>
             </article>
-            <article class="step-card">
-              <div class="step-num">2</div>
-              <h3>Get your score</h3>
-              <p>See a simple A–F grade and security score. Every issue comes with a plain-English explanation.</p>
+            <article class="bento-card">
+              <div class="bento-icon" aria-hidden="true">◎</div>
+              <h3>Always-on sensing</h3>
+              <p>Auth floods, TLS fingerprints, Tor/VPN signals, and rare endpoint probes—normalized into one event bus.</p>
             </article>
-            <article class="step-card">
-              <div class="step-num">3</div>
-              <h3>Fix what matters</h3>
-              <p>Each finding has the problem, the risk, and step-by-step fixes. Trial includes email alerts after you verify the site; paid plans add weekly automatic scans and more channels.</p>
+            <article class="bento-card">
+              <div class="bento-icon" aria-hidden="true">{ }</div>
+              <h3>Code under fire</h3>
+              <p>When attackers probe a route 1,800 times, agents open the handler in your repo and hunt the flaw—not just the IP.</p>
+            </article>
+            <article class="bento-card">
+              <div class="bento-icon" aria-hidden="true">⚡</div>
+              <h3>Fight Mode</h3>
+              <p>Explicit escalation: faster blocks, parallel patching, time-bounded autonomy. You approve what policy requires.</p>
+            </article>
+            <article class="bento-card">
+              <div class="bento-icon" aria-hidden="true">⊘</div>
+              <h3>Adaptive blocking</h3>
+              <p>IP, ASN, and fingerprint bans; dynamic rate limits; WAF updates when attackers rotate infrastructure in seconds.</p>
+            </article>
+            <article class="bento-card">
+              <div class="bento-icon" aria-hidden="true">◈</div>
+              <h3>Deception layer</h3>
+              <p>Silently redirect the worst traffic to honeypot clones—canary creds, fake success pages, full capture without tipping them off.</p>
+            </article>
+            <article class="bento-card bento-span">
+              <div class="bento-span-inner">
+                <div>
+                  <span class="bento-icon inline" aria-hidden="true">↻</span>
+                  <h3>Red-team loop</h3>
+                  <p>Scheduled offensive agents stress your stack like a real swarm—findings become playbooks before outsiders do.</p>
+                </div>
+                <a class="btn btn-lp-secondary btn-sm" href="/docs/#red-team">How red-team mode works →</a>
+              </div>
             </article>
           </div>
         </div>
       </section>
 
-      <section class="section section-divider">
+      <section id="how-it-works" class="section section-muted">
         <div class="container">
-          <p class="section-label">Built for your shop</p>
-          <h2 class="section-title">What makes Korisec different</h2>
-          <p class="section-lead centered">The checks shops and agencies actually need — delivered where owners already look.</p>
-          <div class="steps-grid text-start">
-            <article class="step-card">
-              <h3>WordPress &amp; WooCommerce depth</h3>
-              <p>Plugins, themes, login hardening, XML-RPC, user leaks, and shop API exposure — translated into plain-English fixes.</p>
-            </article>
-            <article class="step-card">
-              <h3>Alerts on your phone</h3>
-              <p>Critical findings go to email. Paid plans support additional alert channels.</p>
-            </article>
-            <article class="step-card">
-              <h3>Agency-ready client work</h3>
-              <p>White-label PDF reports, credential breach checks, and brand lookalike monitoring for the sites you manage.</p>
-            </article>
-          </div>
+          <p class="section-kicker">How it works</p>
+          <h2 class="section-title">Wire models and repos. The swarm does the rest.</h2>
+          <ol class="flow-steps">
+            <li>
+              <span class="flow-num">1</span>
+              <div>
+                <h3>Connect intelligence</h3>
+                <p>OpenAI, Anthropic, Gemini, Ollama, Qwen, DeepSeek—routed by capability with failover when tasks get gated.</p>
+              </div>
+            </li>
+            <li>
+              <span class="flow-num">2</span>
+              <div>
+                <h3>Connect your stack</h3>
+                <p>Repos, auth providers, WAF, and logs. Agents map routes to code and watch production plus staging.</p>
+              </div>
+            </li>
+            <li>
+              <span class="flow-num">3</span>
+              <div>
+                <h3>Agents defend 24/7</h3>
+                <p>Sensors raise campaigns; analysts classify; blockers and deceivers contain; patchers open PRs with tests.</p>
+              </div>
+            </li>
+            <li>
+              <span class="flow-num">4</span>
+              <div>
+                <h3>Harden for the next wave</h3>
+                <p>Successful defenses update detection packs. Red-team runs close the gap before the next rotation.</p>
+              </div>
+            </li>
+          </ol>
         </div>
       </section>
 
-      <section class="section">
+      <section id="pricing" class="section">
         <div class="container">
-          <p class="section-label text-center">What we check</p>
-          <h2 class="section-title text-center">13 security checks your customers expect</h2>
-          <p class="section-lead">Enterprise scanners run these same tests. We translate the results so anyone can act on them.</p>
-          <div class="checks-grid">
-            <article class="check-card"><h3>Subdomain discovery</h3><p>Finds live subdomains and scans them for the same security checks.</p></article>
-            <article class="check-card"><h3>Website lock (HTTPS)</h3><p>Is your padlock working and is the certificate still valid?</p></article>
-            <article class="check-card"><h3>Browser protections</h3><p>Extra safety settings browsers expect from modern sites.</p></article>
-            <article class="check-card"><h3>Email authenticity</h3><p>Stops others from sending fake email that looks like yours.</p></article>
-            <article class="check-card"><h3>Blacklists &amp; reputation</h3><p>Checks whether your site or IP is flagged as unsafe.</p></article>
-            <article class="check-card"><h3>Website software</h3><p>Finds WordPress/CMS clues and dangerous public files.</p></article>
-            <article class="check-card"><h3>WordPress &amp; WooCommerce</h3><p>Plugins, themes, login/XML-RPC hardening, user leaks, and shop API exposure.</p></article>
-            <article class="check-card"><h3>Open doors on the server</h3><p>Looks for database and admin ports left open to the internet.</p></article>
-            <article class="check-card"><h3>Domain name safety</h3><p>DNS settings that stop certificate abuse and takeovers.</p></article>
-            <article class="check-card"><h3>Login cookie safety</h3><p>Makes sure login cookies cannot be stolen easily.</p></article>
-            <article class="check-card"><h3>Credential exposure</h3><p>Flags when emails on your domain show up in public data breaches.</p></article>
-            <article class="check-card"><h3>Brand lookalikes</h3><p>Finds typosquat domains that could phish your customers.</p></article>
-            <article class="check-card"><h3>Known exposures</h3><p>Looks for common misconfigurations and publicly exposed files.</p></article>
-          </div>
-        </div>
-      </section>
-
-      <section class="section section-divider">
-        <div class="container">
-          <p class="section-label text-center">Sample finding</p>
-          <h2 class="section-title text-center">Every issue in three parts</h2>
-          <article class="finding-demo">
-            <span class="severity sev-high">High · WordPress &amp; WooCommerce</span>
-            <h3>XML-RPC is enabled</h3>
-            <div class="finding-block"><strong>What's wrong</strong><p>Your WordPress site still accepts XML-RPC requests, a common target for password-guessing and amplification attacks.</p></div>
-            <div class="finding-block"><strong>Why it matters</strong><p>Attackers can hammer login attempts or abuse the endpoint without touching your normal admin screen — locking out staff or slowing the shop.</p></div>
-            <div class="finding-block"><strong>How to fix it</strong><p>Disable XML-RPC in your security plugin or server config unless a specific integration needs it. Most shops can turn it off in under 15 minutes.</p></div>
-          </article>
-        </div>
-      </section>
-
-      <section class="section">
-        <div class="container">
-          <p class="section-label text-center">Pricing</p>
-          <h2 class="section-title text-center">Professional checks at a shop-owner price</h2>
+          <p class="section-kicker text-center">Pricing</p>
+          <h2 class="section-title text-center">Pick your deployment—not a different product.</h2>
+          <p class="section-lead text-center max-560">
+            Like the best open-core tools: <strong>KoriSec Cloud</strong> is fully managed;
+            <strong>self-hosted</strong> is the same engine, free on your infrastructure.
+          </p>
           <div class="pricing-grid">
             <article class="price-card">
-              <h3>Starter</h3>
-              <p class="price-tagline">One website, weekly peace of mind</p>
-              <p class="price-amount">$29 <small>/mo</small></p>
+              <div class="price-badge">Most popular</div>
+              <h3>KoriSec Cloud</h3>
+              <p class="price-tagline">Managed swarm · zero ops</p>
+              <p class="price-amount">From <span>$49</span><small>/mo</small></p>
               <ul>
-                <li>1 website</li>
-                <li>Weekly automatic scans</li>
-                <li>Plain-language fixes + PDF</li>
-                <li>Email alerts</li>
+                <li>Hosted control plane &amp; dashboard</li>
+                <li>Managed updates &amp; reliability</li>
+                <li>Multi-model routing included</li>
+                <li>Slack, email, PagerDuty hooks</li>
+                <li>14-day trial — card optional later</li>
               </ul>
-              <a class="btn btn-outline w-100 text-center" href="/auth/signup">Start free trial</a>
+              <a class="btn btn-lp-primary w-100" href="/auth/signup">Start free trial</a>
             </article>
-            <article class="price-card featured">
-              <h3>Pro</h3>
-              <p class="price-tagline">Best for growing shops</p>
-              <p class="price-amount">$79 <small>/mo</small></p>
+            <article class="price-card price-card-oss">
+              <h3>Self-hosted</h3>
+              <p class="price-tagline">Open source · your infra</p>
+              <p class="price-amount"><span>$0</span> <small>forever</small></p>
               <ul>
-                <li>Up to 5 websites</li>
-                <li>Daily automatic scans</li>
-                <li>3 team seats + remediation board</li>
-                <li>Email + Slack alerts</li>
+                <li>Full agent swarm — Apache 2.0</li>
+                <li>One-command Docker Compose</li>
+                <li>Your keys, logs, and models</li>
+                <li>Air-gapped / local LLM mode</li>
+                <li>Community playbooks &amp; plugins</li>
               </ul>
-              <a class="btn btn-primary w-100 text-center" href="/auth/signup">Start free trial</a>
+              <a class="btn btn-lp-secondary w-100" href="/deploy/">Deploy in minutes</a>
+              <a class="price-gh-link" href="https://github.com/KoriSec/v2" target="_blank" rel="noopener">View source on GitHub →</a>
             </article>
-            <article class="price-card">
-              <h3>Agency</h3>
-              <p class="price-tagline">For freelancers &amp; agencies</p>
-              <p class="price-amount">$199 <small>/mo</small></p>
-              <ul>
-                <li>Up to 20 websites · 10 team seats</li>
-                <li>Credential + brand lookalike monitoring</li>
-                <li>White-label client PDF reports</li>
-                <li>Slack + signed webhooks</li>
-              </ul>
-              <a class="btn btn-outline w-100 text-center" href="/auth/signup">Start free trial</a>
-            </article>
-          </div>
-          <div class="trial-banner">
-            <p><strong>14-day free trial</strong> — full scans, no credit card. <a href="/auth/signup">Get started →</a></p>
           </div>
         </div>
       </section>
 
-      <section class="section">
-        <div class="container">
-          <p class="section-label">From the blog</p>
-          <h2 class="section-title">Security tips for small businesses</h2>
-          <div class="blog-grid">
-            <a class="blog-card" href="/blog/check-point-cve-2026-85102-certificate-validation-vulnerability/">
-              <div class="blog-card-body">
-                <time datetime="2026-10-05">Oct 5, 2026</time>
-                <h3>Check Point Fixes Remote Access and Site-to-Site VPN Certificate Vulnerability</h3>
-                <p>Learn about CVE-2026-85102, an improper certificate validation vulnerability affecting Check Point Security Gateway…</p>
-              </div>
-            </a>
-            <a class="blog-card" href="/blog/acronis-backup-cve-2026-87886-incorrect-default-permissions/">
-              <div class="blog-card-body">
-                <time datetime="2026-10-05">Oct 5, 2026</time>
-                <h3>Acronis Backup Vulnerability: What SMBs Need to Know About CVE-2026-87886</h3>
-                <p>Learn about CVE-2026-87886, a high-severity incorrect default permissions vulnerability in Acronis Backup for cPanel…</p>
-              </div>
-            </a>
-            <a class="blog-card" href="/blog/linux-kernel-cve-2025-39682-tls-vulnerability/">
-              <div class="blog-card-body">
-                <time datetime="2026-10-05">Oct 5, 2026</time>
-                <h3>Linux Kernel CVE-2025-39682: TLS Receive Path Vulnerability Explained</h3>
-                <p>Learn about CVE-2025-39682 in the Linux Kernel TLS receive path. Understand the risks for end-of-life systems and how…</p>
-              </div>
-            </a>
+      <section class="section section-cta">
+        <div class="container cta-panel">
+          <h2>Your stack shouldn’t be the slowest layer in a swarm attack.</h2>
+          <p>Spin up Cloud in minutes, or self-host tonight. Same agents, same codebase, your rules.</p>
+          <div class="hero-cta-row">
+            <a class="btn btn-lp-primary btn-lg" href="/auth/signup">Start on Cloud</a>
+            <a class="btn btn-lp-secondary btn-lg" href="/deploy/">Self-host free</a>
           </div>
-          <p class="text-center mt-4"><a href="/blog/">View all articles →</a></p>
+        </div>
+      </section>
+
+      <section class="section section-faq">
+        <div class="container faq-grid">
+          <h2 class="section-title left">Questions</h2>
+          <div class="faq-list">
+            <article class="faq-item">
+              <h3>Is self-hosted really the same product?</h3>
+              <p>Yes. Cloud runs the same open-source agents and control plane—we operate it for you. Nothing essential is paywalled.</p>
+            </article>
+            <article class="faq-item">
+              <h3>Will agents push to production without me?</h3>
+              <p>Only inside policy you define. High-risk paths require approval; Fight Mode is explicit and time-bounded; kill switch stops all outbound actions.</p>
+            </article>
+            <article class="faq-item">
+              <h3>Do you train on our data?</h3>
+              <p>No telemetry by default. You bring API keys to your model providers; air-gapped local inference is supported.</p>
+            </article>
+            <article class="faq-item">
+              <h3>What do I need to get started?</h3>
+              <p>Cloud: signup and connect a repo. Self-host: Docker, LLM keys, and <code class="mono">docker compose up</code>. See docs for integrations.</p>
+            </article>
+          </div>
         </div>
       </section>
     </main>
 
-    <footer class="site-footer">
+    <footer class="site-footer mt-auto">
       <div class="container">
         <div class="footer-grid">
-          <div>
-            <img class="brand-logo mb-3" data-logo src="/assets/vector/default-monochrome-black.svg" alt="Korisec" width="120" height="28">
-            <p class="mb-0">Website security for small businesses. Plain English, actionable fixes.</p>
+          <div class="footer-brand">
+            <img class="brand-logo" data-logo src="/assets/vector/default-monochrome-black.svg" alt="KoriSec" width="120" height="28">
+            <p>Open-source defense agentic swarm. Cloud when you want convenience; self-host when you want control.</p>
           </div>
           <div>
             <h4>Product</h4>
             <ul class="footer-links">
-              <li><a href="/pricing.html">Pricing</a></li>
-              <li><a href="/cve/">CVE Tracker</a></li>
-              <li><a href="/auth/signup">Free trial</a></li>
-              <li><a href="/blog/">Blog</a></li>
+              <li><a href="/docs/">Documentation</a></li>
+              <li><a href="/deploy/">Self-host</a></li>
+              <li><a href="/auth/signup">KoriSec Cloud</a></li>
+              <li><a href="https://github.com/KoriSec/v2" target="_blank" rel="noopener">GitHub</a></li>
             </ul>
           </div>
           <div>
@@ -333,94 +362,21 @@
             <ul class="footer-links">
               <li><a class="protected-email" data-u="hello" data-d="korisec.com" data-show="1"></a></li>
               <li><a href="/auth/login">Log in</a></li>
-              <li><a href="/privacy.html">Privacy Policy</a></li>
-              <li><a href="/terms.html">Terms of Use</a></li>
+              <li><a href="/privacy.html">Privacy</a></li>
+              <li><a href="/terms.html">Terms</a></li>
             </ul>
           </div>
         </div>
         <div class="footer-bottom">
-          <span>&copy; <span id="year"></span> Korisec. All rights reserved.</span>
+          <span>&copy; <span id="year"></span> KoriSec · Apache 2.0</span>
         </div>
       </div>
     </footer>
   </div>
 
-  <div id="ks-toast-container" class="toast-container position-fixed top-0 end-0 p-3" aria-live="polite"></div>
-
-  <script src="/shared/js/theme.js" type="module"></script>
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
   <script type="module">
-    import { initTheme, applyTheme, themeToggleButton, esc } from "/shared/js/theme.js";
-    import { toast, apiDetail, isValidEmail, escapeHtml, setApiKey, clearApiKey, getApiKey } from "/shared/js/api-key.js";
-
-    initTheme();
-    document.getElementById("theme-toggle")?.addEventListener("click", () => {
-      const root = document.documentElement;
-      const next = root.getAttribute("data-bs-theme") === "dark" ? "light" : "dark";
-      applyTheme(root, next);
-    });
-
-    document.getElementById("year")?.textContent = String(new Date().getFullYear());
-
-    document.querySelectorAll(".protected-email[data-u][data-d]").forEach((el) => {
-      const email = `${el.dataset.u}@${el.dataset.d}`;
-      el.href = `mailto:${email}`;
-      if (el.dataset.show === "1") el.textContent = email;
-    });
-
-    const navToggle = document.getElementById("nav-toggle");
-    const siteNav = document.getElementById("site-nav");
-    navToggle?.addEventListener("click", () => {
-      siteNav?.classList.toggle("open");
-    });
-
-    function showToast(message, type) {
-      const container = document.getElementById("ks-toast-container");
-      if (!container) return;
-      container.innerHTML = "";
-      const div = document.createElement("div");
-      div.className = `alert alert-${type}`;
-      div.textContent = message;
-      container.appendChild(div);
-      setTimeout(() => div.remove(), type === "success" ? 4000 : 6000);
-    }
-
-    const scanForm = document.getElementById("scan-form");
-    const scanInput = document.getElementById("scan-domain");
-    const scanConsent = document.getElementById("scan-consent");
-    const scanSubmit = document.getElementById("scan-submit");
-
-    scanForm?.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const domain = (scanInput?.value || "").trim();
-      if (!domain) {
-        showToast("Enter your website address.", "error");
-        scanInput?.focus();
-        return;
-      }
-      if (!scanConsent?.checked) {
-        showToast("Please confirm you have permission to scan this site.", "error");
-        return;
-      }
-      if (scanSubmit) scanSubmit.disabled = true;
-      try {
-        const res = await fetch("/api/scan/free", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ domain, consent: true }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (res.status === 201 && data.scan?.token) {
-          window.location.href = `/scan/results.html?token=${encodeURIComponent(data.scan.token)}`;
-          return;
-        }
-        showToast(apiDetail(data, "Scan failed. Try again."), "error");
-      } catch {
-        showToast("Network error. Check your connection.", "error");
-      } finally {
-        if (scanSubmit) scanSubmit.disabled = false;
-      }
-    });
+    import { initMarketing } from "/shared/js/marketing.js";
+    initMarketing();
   </script>
 </body>
 </html>

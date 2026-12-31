@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Repositories — KoriSec</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="/favicon.png" type="image/png">
+  <link rel="stylesheet" href="/shared/css/design-tokens.css">
+  <link rel="stylesheet" href="/dashboard/css/dash.css?v=2">
+</head>
+<body>
+  <div id="dash-root"></div>
+  <script type="module">
+    import { mountShell, contentEl, showContentSkeleton, esc, fmtDate, api } from "/dashboard/js/soc.js";
+    import { initTheme } from "/shared/js/theme.js";
+
+    async function load() {
+      const token = localStorage.getItem("korisec_token");
+      if (!token) { location.replace("/auth/login"); return; }
+      mountShell({ page: "repos", title: "Repositories", eyebrow: "Scan targets" });
+      const el = contentEl();
+      showContentSkeleton({ tables: 1, cols: 5 });
+
+      let repos = [];
+      try { repos = (await api("/repos")).repos || []; } catch {}
+
+      el.innerHTML = `
+        <div class="dash-top" style="margin-bottom:1rem;">
+          <div>
+            <p class="dash-eyebrow">Repository connections</p>
+            <h1>Protected repositories</h1>
+          </div>
+          <div class="dash-actions">
+            <button class="btn btn-outline" id="btn-refresh">Refresh</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-body">
+            <form id="add-repo-form" style="display:flex;flex-direction:column;gap:0.75rem;max-width:560px;">
+              <div class="field">
+                <label class="label">Forge</label>
+                <select id="new-forge" class="input">
+                  <option value="github">GitHub</option>
+                  <option value="gitlab">GitLab</option>
+                  <option value="gitea">Gitea</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="label">Repository URL</label>
+                <input type="text" class="input" id="new-repo-url" placeholder="https://github.com/owner/repo.git">
+              </div>
+              <div class="field">
+                <label class="label">Branches</label>
+                <input type="text" class="input" id="new-branches" placeholder="main, develop" value="main">
+                <p class="mono hint" style="margin-top:0.3rem;color:var(--ks-muted);font-size:0.8rem;">Branches KoriSec indexes and watches for probing.</p>
+              </div>
+              <div class="field">
+                <label class="label">Read-only</label>
+                <select id="new-readonly" class="input">
+                  <option value="true">Yes — index only, sandbox patches</option>
+                  <option value="false">No — allow patch PRs</option>
+                </select>
+              </div>
+              <button type="submit" class="btn btn-primary">Connect repository</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="panel mt-1">
+          <div class="panel-head"><h2>Connected repositories (${repos.length})</h2></div>
+          <div class="table-wrap">
+            <table class="dash-table display stripe" style="width:100%">
+              <thead>
+                <tr><th>Repository</th><th>Forge</th><th>Branches</th><th>Mode</th><th>Last indexed</th><th></th></tr>
+              </thead>
+              <tbody>
+                ${repos.map(r => `
+                  <tr>
+                    <td>${esc(r.url)}</td>
+                    <td>${esc(r.forge)}</td>
+                    <td><span class="mono">${esc((r.branches || []).join(", "))}</span></td>
+                    <td><span class="badge ${r.read_only ? "badge-sev-muted" : "badge-sev-ok"}">${r.read_only ? "read-only" : "read-write"}</span></td>
+                    <td>${esc(fmtDate(r.last_indexed))}</td>
+                    <td>
+                      <button class="btn btn-outline btn-sm" onclick="window.KSApp.rescan('${esc(r.url)}')">Rescan</button>
+                      <button class="btn btn-outline btn-sm" onclick="window.KSApp.remove('${esc(r.url)}')">Remove</button>
+                    </td>
+                  </tr>
+                `).join("") || `<tr><td colspan="6" style="text-align:center;color:var(--ks-muted);">No repositories connected.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel mt-1">
+          <div class="panel-head"><h2>How repo scanning works</h2></div>
+          <div class="panel-body">
+            <p>KoriSec indexes your repositories (AST, call graphs, semantic embeddings), maps routes/endpoints to handlers, and watches for probing that signals a likely logic flaw. During an active attack, the <strong>Codebase Sentinel</strong> + <strong>Vulnerability Hypothesis</strong> agents read your code, propose the vulnerability being exploited, and the <strong>Patcher</strong> drafts a fix with tests — live in under an hour when policy allows.</p>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("btn-refresh")?.addEventListener("click", load);
+      document.getElementById("add-repo-form")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const forge = document.getElementById("new-forge").value;
+        const url = document.getElementById("new-repo-url").value;
+        const branches = document.getElementById("new-branches").value.split(",").map(b => b.trim()).filter(Boolean);
+        const read_only = document.getElementById("new-readonly").value === "true";
+        try {
+          await api("/repos", { method: "POST", body: { forge, url, branches, read_only } });
+          alert(`Connected ${url}.`);
+          load();
+        } catch (err) { alert(err.message); }
+      });
+    }
+
+    window.KSApp = {
+      rescan: async (url) => {
+        if (!confirm(`Rescan ${url}?`)) return;
+        try {
+          await api(`/repos/${encodeURIComponent(url)}/rescan`, { method: "POST" });
+          alert("Rescan queued.");
+          load();
+        } catch (err) { alert(err.message); }
+      },
+      remove: async (url) => {
+        if (!confirm(`Remove ${url}?`)) return;
+        try {
+          await api(`/repos/${encodeURIComponent(url)}`, { method: "DELETE" });
+          load();
+        } catch (err) { alert(err.message); }
+      },
+    };
+
+    load();
+  </script>
+</body>
+</html>

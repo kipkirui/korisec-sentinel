@@ -3,99 +3,129 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>API key access — Korisec SOC</title>
+  <title>Sign in — KoriSec Cloud</title>
   <meta name="robots" content="noindex, nofollow">
-  <link rel="icon" href="/favicon.png" type="image/png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="/assets/favicon.png" type="image/png">
+  <meta name="theme-color" content="#fafafa">
   <meta name="color-scheme" content="light dark">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+  <script src="/shared/js/theme-init.js"></script>
   <link rel="stylesheet" href="/shared/css/design-tokens.css">
-  <link rel="stylesheet" href="/auth/css/auth.css?v=1">
+  <link rel="stylesheet" href="/auth/css/auth.css?v=2">
 </head>
 <body>
-  <div class="auth-shell">
-    <div class="auth-brand">
-      <img data-logo src="/assets/vector/default-monochrome-black.svg" alt="Korisec" width="120" height="28">
-    </div>
-    <div class="auth-card">
-      <h1>API key access</h1>
-      <p class="auth-lead">Paste your operator or automation bearer API key to enter the SOC dashboard.</p>
-      <form id="login-form" novalidate>
-        <div class="field">
-          <label class="label" for="login-key">Bearer API key</label>
-          <input type="text" class="input" id="login-key" name="api_key" placeholder="sk-live_…" autocomplete="off" required>
-          <p class="error-msg" id="login-key-error" aria-live="polite"></p>
-          <p class="mono hint" style="margin-top:0.35rem;color:var(--ks-muted);font-size:0.85rem;">Configured via KORISEC_API_KEY / KORISEC_API_KEYS on the control plane.</p>
-        </div>
-        <button type="submit" id="login-submit" class="btn btn-primary w-100">Enter SOC</button>
-      </form>
-      <p class="auth-divider">No key yet? <a href="/auth/request-access">Request access</a></p>
-    </div>
-    <div class="auth-footer">
-      <p>&copy; <span id="year"></span> Korisec. All rights reserved.</p>
+  <div class="auth-stage">
+    <aside class="auth-brand" aria-label="KoriSec">
+      <a class="auth-brand-mark" href="/">
+        <img src="/assets/vector/default-monochrome-white.svg" alt="KoriSec" width="140" height="36">
+      </a>
+      <div class="auth-brand-copy">
+        <h2>Defense swarm<br>for your <em>live stack.</em></h2>
+        <p>Sign in to the SOC dashboard—campaigns, Fight Mode, approvals, and agent status in one place.</p>
+      </div>
+      <div class="auth-stat-row">
+        <div><strong>&lt;2 min</strong><small>Contain waves</small></div>
+        <div><strong>24/7</strong><small>Agent coverage</small></div>
+        <div><strong>Same OSS</strong><small>As self-host</small></div>
+      </div>
+      <p class="auth-brand-foot">Rather run it yourself? <a href="/deploy/">Self-host free →</a></p>
+    </aside>
+
+    <div class="auth-form-side">
+      <a class="back-home" href="/">← korisec.com</a>
+      <div class="auth-form-topbar">
+        <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Toggle theme">
+          <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.75"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>
+          <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.5 13.4A8.2 8.2 0 0 1 10.6 3.5 7.4 7.4 0 1 0 20.5 13.4Z" stroke="currentColor" stroke-width="1.75"/></svg>
+        </button>
+      </div>
+
+      <div class="auth-form-card">
+        <p class="auth-eyebrow">Welcome back</p>
+        <h1>Sign in to KoriSec Cloud</h1>
+        <p class="auth-lede">Use the email and password for your organization.</p>
+
+        <div id="alert" class="auth-alert hidden" role="status" aria-live="polite"></div>
+
+        <form id="login-form" novalidate>
+          <div class="auth-field">
+            <label for="login-email">Work email</label>
+            <input type="email" class="input" id="login-email" name="email" placeholder="you@company.com" autocomplete="email" required>
+            <p class="error-msg" id="login-email-error" aria-live="polite"></p>
+          </div>
+          <div class="auth-field">
+            <label for="login-password">Password</label>
+            <div class="pw-wrap">
+              <input type="password" class="input" id="login-password" name="password" placeholder="••••••••" autocomplete="current-password" required>
+              <button type="button" class="pw-toggle" aria-label="Show password">SHOW</button>
+            </div>
+            <p class="error-msg" id="login-password-error" aria-live="polite"></p>
+          </div>
+
+          <div class="row-between">
+            <label class="form-check">
+              <input type="checkbox" id="remember">
+              <span>Remember email</span>
+            </label>
+            <a href="/auth/forgot-password">Forgot password?</a>
+          </div>
+
+          <button type="submit" class="btn-auth-submit" id="submit-btn">Sign in</button>
+        </form>
+
+        <div class="auth-divider-text auth-google-divider hidden" id="google-divider">or continue with</div>
+        <a class="btn-google" id="google-btn" href="#" hidden>
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.35-8.16 2.35-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+          Continue with Google
+        </a>
+
+        <p class="foot-note">No account? <a href="/auth/signup">Create one free</a></p>
+      </div>
     </div>
   </div>
 
   <div id="ks-toast-container" class="toast-container position-fixed top-0 end-0 p-3" aria-live="polite"></div>
 
-  <script src="/shared/js/theme.js" type="module"></script>
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
   <script type="module">
-    import { initTheme } from "/shared/js/theme.js";
-    import { toast, apiDetail, escapeHtml, setApiKey, clearApiKey } from "/shared/js/api-key.js";
+    import {
+      initAuthChrome,
+      redirectIfAuthenticated,
+      getSafeNext,
+      bindRememberEmail,
+      tryGoogleButton,
+      handleOAuthQueryErrors,
+      handleIdleReason,
+      submitLogin,
+      API_BASE,
+    } from "/auth/js/auth-page.js";
 
-    initTheme();
-    document.getElementById("year")?.textContent = String(new Date().getFullYear());
+    initAuthChrome();
 
-    function fieldError(id, message) {
-      const el = document.getElementById(id);
-      if (el) el.textContent = message;
-    }
-    function clearErrors() { fieldError("login-key-error", ""); }
-
-    const API_BASE = (window.KORISEC_API_BASE || "http://127.0.0.1:9090").replace(/\/$/, "");
-
+    const alertEl = document.getElementById("alert");
     const form = document.getElementById("login-form");
-    const keyEl = document.getElementById("login-key");
-    const submitEl = document.getElementById("login-submit");
+    const emailEl = document.getElementById("login-email");
+    const googleBtn = document.getElementById("google-btn");
+    const googleDivider = document.getElementById("google-divider");
 
-    form?.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      clearErrors();
-      const key = (keyEl?.value || "").trim();
-      if (!key) {
-        fieldError("login-key-error", "Enter your bearer API key.");
-        keyEl?.focus();
-        return;
-      }
+    const nextUrl = getSafeNext();
+    if (!(await redirectIfAuthenticated(nextUrl))) {
+      bindRememberEmail(emailEl, document.getElementById("remember"));
+      handleOAuthQueryErrors(alertEl);
+      handleIdleReason(alertEl);
 
-      if (submitEl) submitEl.disabled = true;
-      // Validate the key against a public health endpoint won't require auth;
-      // instead store it and let the dashboard authorize. Do a cheap authenticated
-      // probe to confirm the key is accepted before redirecting.
-      try {
-        const res = await fetch(`${API_BASE}/health`, {
-          headers: { Authorization: `Bearer ${key}` },
-        });
-        if (!res.ok) {
-          fieldError("login-key-error", "API key was not accepted (" + res.status + ").");
-          keyEl?.focus();
-          if (submitEl) submitEl.disabled = false;
-          return;
+      if (googleBtn) {
+        googleBtn.href = `${API_BASE}/auth/google/start`;
+        await tryGoogleButton(googleBtn);
+        if (googleBtn.classList.contains("is-visible")) {
+          googleBtn.hidden = false;
+          googleDivider?.classList.remove("hidden");
         }
-      } catch {
-        fieldError("login-key-error", "Could not reach the control plane. Is it running?");
-        keyEl?.focus();
-        if (submitEl) submitEl.disabled = false;
-        return;
       }
 
-      setApiKey(key);
-      const next = new URLSearchParams(window.location.search).get("next") || "/dashboard/";
-      window.location.href = next;
-    });
+      form?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        submitLogin(form, alertEl);
+      });
+    }
   </script>
 </body>
 </html>

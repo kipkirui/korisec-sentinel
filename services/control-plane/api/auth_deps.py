@@ -14,6 +14,7 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
 from deps import get_auth
 from pkg.auth.api_key import constant_time_compare
+from pkg.auth.jwt_auth import verify_token
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -28,29 +29,45 @@ def _extract_key(
     return None
 
 
+def _resolve(credentials):
+    """Resolve credentials to an APIKey-like object. Accepts JWT or API key."""
+    key_value = _extract_key(credentials)
+    if key_value is None:
+        return None, None
+    # Try JWT first.
+    user = verify_token(key_value)
+    if user is not None:
+        # JWT users get admin scope.
+        class _JWTUser:
+            key = key_value
+            scopes = {"*"}
+            label = user["email"]
+
+            def has_scope(self, scope):
+                return True
+
+        return _JWTUser(), user
+    # Fall back to API key store.
+    store = get_auth()
+    api_key = store.lookup(key_value)
+    if api_key is not None and constant_time_compare(api_key.key, key_value):
+        return api_key, None
+    return None, None
+
+
 def require_scope(required_scope: str = "automation"):
-    """Return a FastAPI dependency validating a Bearer API key."""
+    """Return a FastAPI dependency validating a Bearer token (JWT or API key)."""
 
     async def dependency(
         credentials: Optional[HTTPAuthorizationCredentials] = Depends(
             bearer_scheme
         ),
     ):
-        store = get_auth()
-        key_value = _extract_key(credentials)
-        if key_value is None:
+        api_key, user = _resolve(credentials)
+        if api_key is None:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="missing or invalid Authorization header",
-                headers={"WWW-Authenticate": "Bearer"},
-            )
-        api_key = store.lookup(key_value)
-        if api_key is None or not constant_time_compare(
-            api_key.key, key_value
-        ):
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="invalid API key",
                 headers={"WWW-Authenticate": "Bearer"},
             )
         if not api_key.has_scope(required_scope):
