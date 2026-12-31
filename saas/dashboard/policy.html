@@ -12,7 +12,7 @@
   <link href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css" rel="stylesheet" crossorigin="anonymous">
   <link rel="stylesheet" href="/shared/css/design-tokens.css">
   <link rel="stylesheet" href="/shared/css/korisec-ui.css">
-  <link rel="stylesheet" href="/dashboard/css/dash.css?v=4">
+  <link rel="stylesheet" href="/dashboard/css/dash.css?v=5">
 </head>
 <body>
   <div id="dash-root"></div>
@@ -47,12 +47,12 @@
 
       el.innerHTML = `
         ${pageHeader({ title: "Policy & Fight Mode", subtitle: "Autonomy controls" })}
-        <div class="row g-4 mb-4 ks-stat-grid">
+        <div class="ks-stat-grid">
           ${crmStatCard({
             label: "Fight mode",
             value: fmOn ? "ACTIVE" : "Off",
             hint: fmOn ? "Escalated autonomy" : "Normal policy",
-            accent: fmOn ? "var(--ks-err)" : "var(--ks-muted)",
+            accent: fmOn ? "var(--ks-err)" : "var(--ks-ok)",
           })}
           ${crmStatCard({
             label: "Pre-approved",

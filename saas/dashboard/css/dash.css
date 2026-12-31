@@ -257,7 +257,14 @@
 }
 
 .ks-stat-grid {
-  --bs-gutter-y: 1.25rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 0.625rem;
+  margin-bottom: 1rem;
+}
+
+.ks-stat-grid.ks-stat-grid--wide {
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
 }
 
 .dash-backdrop {
@@ -335,9 +342,9 @@
   width: 60%;
 }
 .skeleton-value {
-  height: 28px;
-  width: 40%;
-  margin-top: 8px;
+  height: 18px;
+  width: 45%;
+  margin-top: 6px;
 }
 .skeleton-cell {
   height: 14px;

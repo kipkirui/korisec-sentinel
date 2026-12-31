@@ -144,17 +144,54 @@ export function pageHeader({ title, subtitle, actionsHtml = "" }) {
     </div>`;
 }
 
-export function crmStatCard({ label, value, hint = "", accent = "var(--ks-brand)" }) {
+/** Map status-like values to value color tokens (critical → red, healthy → green, etc.). */
+export function statAccent(value) {
+  const raw = String(value ?? "").trim();
+  if (!raw || raw === "—") return "var(--ks-ink)";
+  const v = raw.toLowerCase();
+  const norm = v.replace(/[\s-]+/g, "_");
+  const bad = new Set([
+    "critical",
+    "high",
+    "failure",
+    "failed",
+    "unhealthy",
+    "rolled_back",
+    "error",
+    "down",
+    "offline",
+    "on",
+  ]);
+  const good = new Set([
+    "success",
+    "healthy",
+    "deployed",
+    "online",
+    "ok",
+    "ready",
+    "passed",
+    "up",
+    "off",
+    "inactive",
+    "low",
+  ]);
+  const warn = new Set(["pending", "running", "warning", "medium", "unknown", "not_started", "not_deployed"]);
+  if (bad.has(norm) || bad.has(v)) return "var(--ks-err)";
+  if (good.has(norm) || good.has(v)) return "var(--ks-ok)";
+  if (warn.has(norm) || warn.has(v)) return "var(--ks-warn)";
+  return "var(--ks-ink)";
+}
+
+export function crmStatCard({ label, value, hint = "", accent }) {
+  const valueColor = accent ?? statAccent(value);
   return `
-    <div class="col-12 col-sm-6 col-lg-4">
-      <div class="card ks-crm-stat border-0 shadow-sm h-100" style="--ks-stat-accent:${accent}">
+      <div class="card ks-crm-stat border-0 shadow-sm" style="--ks-stat-value:${valueColor}">
         <div class="card-body">
           <div class="ks-crm-label">${esc(label)}</div>
           <div class="ks-crm-value">${esc(value)}</div>
           ${hint ? `<div class="ks-crm-hint">${esc(hint)}</div>` : ""}
         </div>
-      </div>
-    </div>`;
+      </div>`;
 }
 
 export function cardPanel({ title, subtitle = "", bodyHtml, footerHtml = "", tableId = "" }) {
@@ -327,10 +364,12 @@ export function contentEl() {
 }
 
 export function renderStatSkeleton(count = 6) {
-  return `<div class="stat-grid is-skeleton">${Array.from({ length: count }, () => `
-    <div class="stat-card">
-      <div class="skeleton skeleton-label"></div>
-      <div class="skeleton skeleton-value"></div>
+  return `<div class="ks-stat-grid mb-3 is-skeleton">${Array.from({ length: count }, () => `
+    <div class="card ks-crm-stat border-0 shadow-sm">
+      <div class="card-body">
+        <div class="skeleton skeleton-label"></div>
+        <div class="skeleton skeleton-value"></div>
+      </div>
     </div>`).join("")}</div>`;
 }
 

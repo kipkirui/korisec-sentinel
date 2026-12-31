@@ -12,7 +12,7 @@
   <link href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css" rel="stylesheet" crossorigin="anonymous">
   <link rel="stylesheet" href="/shared/css/design-tokens.css">
   <link rel="stylesheet" href="/shared/css/korisec-ui.css">
-  <link rel="stylesheet" href="/dashboard/css/dash.css?v=4">
+  <link rel="stylesheet" href="/dashboard/css/dash.css?v=5">
 </head>
 <body>
   <div id="dash-root"></div>
@@ -40,10 +40,15 @@
 
       el.innerHTML = `
         ${pageHeader({ title: "Agent registry", subtitle: "Swarm workers" })}
-        <div class="row g-4 mb-4 ks-stat-grid">
+        <div class="ks-stat-grid">
           ${crmStatCard({ label: "Registered", value: agents.length, hint: "Total agents" })}
           ${crmStatCard({ label: "Online", value: online, hint: "Healthy heartbeats", accent: "var(--ks-ok)" })}
-          ${crmStatCard({ label: "Offline", value: Math.max(0, agents.length - online), hint: "Needs attention", accent: "var(--ks-warn)" })}
+          ${crmStatCard({
+            label: "Offline",
+            value: Math.max(0, agents.length - online),
+            hint: "Needs attention",
+            accent: agents.length - online > 0 ? "var(--ks-warn)" : "var(--ks-ok)",
+          })}
         </div>
         ${cardPanel({
           title: "Registered agents",

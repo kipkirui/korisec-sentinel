@@ -12,7 +12,7 @@
   <link href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css" rel="stylesheet" crossorigin="anonymous">
   <link rel="stylesheet" href="/shared/css/design-tokens.css">
   <link rel="stylesheet" href="/shared/css/korisec-ui.css">
-  <link rel="stylesheet" href="/dashboard/css/dash.css?v=4">
+  <link rel="stylesheet" href="/dashboard/css/dash.css?v=5">
 </head>
 <body>
   <div id="dash-root"></div>
@@ -90,8 +90,8 @@
           subtitle: "Campaign detail",
           actionsHtml: '<a href="/dashboard/campaigns.html" class="btn btn-outline-secondary btn-sm">Back to list</a>',
         })}
-        <div class="row g-4 mb-4 ks-stat-grid">
-          ${crmStatCard({ label: "Severity", value: campaign.severity, hint: "Correlated risk", accent: "var(--ks-err)" })}
+        <div class="ks-stat-grid ks-stat-grid--wide">
+          ${crmStatCard({ label: "Severity", value: campaign.severity, hint: "Correlated risk" })}
           ${crmStatCard({ label: "Status", value: campaign.status, hint: "Workflow state" })}
           ${crmStatCard({ label: "Confidence", value: confPct, hint: "Model score" })}
           ${crmStatCard({ label: "First seen", value: fmtDate(campaign.first_seen), hint: "UTC" })}
