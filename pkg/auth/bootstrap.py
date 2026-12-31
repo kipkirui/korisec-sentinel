@@ -27,6 +27,10 @@ def generate_router_master_key() -> str:
     return secrets.token_urlsafe(32)
 
 
+def generate_postgres_password() -> str:
+    return secrets.token_urlsafe(24)
+
+
 def write_secret_file(path: Path, value: str, *, mode: int = 0o600) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(value.strip() + "\n", encoding="utf-8")
@@ -47,6 +51,7 @@ def bootstrap_secrets_dir(
         "korisec_api_key": generate_operator_key(),
         "korisec_jwt_secret": generate_jwt_secret(),
         "llm_router_master_key": generate_router_master_key(),
+        "korisec_postgres_password": generate_postgres_password(),
     }
 
     written: dict[str, str] = {}

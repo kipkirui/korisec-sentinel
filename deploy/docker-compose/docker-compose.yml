@@ -77,7 +77,7 @@ services:
     networks:
       - korisec
     ports:
-      - "8080:8080"
+      - "${KORISEC_CONTROL_PLANE_PORT:-8080}:8080"
     secrets:
       - korisec_postgres_password
       - korisec_api_key
@@ -92,17 +92,23 @@ services:
     depends_on:
       redis:
         condition: service_healthy
+      control-plane:
+        condition: service_started
     environment:
       KORISEC_REDIS_URL: redis://redis:6379/0
       KORISEC_API_BASE: http://control-plane:8080
+      KORISEC_API_KEY_FILE: /run/secrets/korisec_api_key
       KORISEC_INGEST_LISTEN: 0.0.0.0:8081
       KORISEC_INGEST_AUTH: required
     networks:
       - korisec
     ports:
-      - "8081:8081"
+      - "${KORISEC_INGEST_PORT:-8081}:8081"
+    secrets:
+      - korisec_api_key
 
   llm-router:
+    profiles: ["optional"]
     image: ghcr.io/korisec/llm-router:placeholder
     container_name: korisec-llm-router
     environment:
@@ -118,8 +124,8 @@ services:
 
   agent-worker:
     build:
-      context: ../../agents
-      dockerfile: Dockerfile
+      context: ../..
+      dockerfile: agents/Dockerfile
     container_name: korisec-agent-worker
     environment:
       AGENT_ROLE: ${KORISEC_AGENT_ROLE:-sensor}
@@ -147,9 +153,10 @@ services:
     networks:
       - korisec
     ports:
-      - "80:80"
+      - "${KORISEC_UI_PORT:-8088}:80"
 
   honeypot:
+    profiles: ["optional"]
     image: ghcr.io/korisec/honeypot:placeholder
     container_name: korisec-honeypot
     environment:

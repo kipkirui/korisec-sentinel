@@ -50,7 +50,19 @@ Services:
 | korisec-ui | 80 | Dashboard |
 | korisec-honeypot | 8082 | Quarantine app |
 
-The UI is at `http://localhost:80`; the API at `http://localhost:8080`.
+API (default): `http://localhost:8080` — on Windows, if 8080/80 are taken, set in `.env`:
+
+```bash
+KORISEC_CONTROL_PLANE_PORT=18080
+KORISEC_INGEST_PORT=18081
+KORISEC_UI_PORT=8088
+```
+
+Full SOC dashboard (local): `python saas/dev_server.py` → `http://127.0.0.1:9091` (points API at `http://127.0.0.1:18080` when using the ports above).
+
+Placeholder compose UI: `http://localhost:8088`.
+
+Verify: `python tools/smoke_deploy.py`
 
 ## LLM: OpenRouter vs multiple keys
 

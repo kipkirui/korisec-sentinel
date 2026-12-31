@@ -31,6 +31,26 @@ def main() -> int:
     args = parser.parse_args()
 
     written = bootstrap_secrets_dir(args.secrets_dir, overwrite=args.overwrite)
+
+    compose_dir = args.secrets_dir.parent
+    env_path = compose_dir / ".env"
+    pg_pass = written.get("korisec_postgres_password", "")
+    if pg_pass and (not env_path.exists() or args.overwrite):
+        example = compose_dir / ".env.example"
+        template = example.read_text(encoding="utf-8") if example.is_file() else ""
+        if "KORISEC_POSTGRES_PASSWORD=" in template:
+            lines = []
+            for line in template.splitlines():
+                if line.startswith("KORISEC_POSTGRES_PASSWORD="):
+                    lines.append(f"KORISEC_POSTGRES_PASSWORD={pg_pass}")
+                else:
+                    lines.append(line)
+            env_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    elif pg_pass and env_path.is_file() and "KORISEC_CONTROL_PLANE_PORT=" not in env_path.read_text(encoding="utf-8"):
+        with env_path.open("a", encoding="utf-8") as f:
+            f.write("\nKORISEC_CONTROL_PLANE_PORT=18080\nKORISEC_INGEST_PORT=18081\nKORISEC_UI_PORT=8088\n")
+            print(f"Wrote {env_path} (Postgres password synced with .secrets/)\n")
+
     print("Secrets written (save these — they are not sent to KoriSec Cloud):\n")
     for name, value in written.items():
         if name == "openrouter_api_key":

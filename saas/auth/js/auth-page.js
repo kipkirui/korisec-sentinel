@@ -5,7 +5,7 @@
 import { initTheme, applyTheme } from "/shared/js/theme.js";
 import { apiDetail, isValidEmail, toast } from "/shared/js/api-key.js";
 
-export const API_BASE = (window.KORISEC_API_BASE || "http://127.0.0.1:9090").replace(/\/$/, "");
+export const API_BASE = (window.KORISEC_API_BASE || "http://127.0.0.1:18080").replace(/\/$/, "");
 export const TOKEN_KEY = "korisec_token";
 const REMEMBER_EMAIL_KEY = "korisec_remember_email";
 
@@ -162,7 +162,7 @@ export async function submitLogin(form, alertEl) {
     const msg = apiDetail(data, "Invalid email or password.");
     showAlert(alertEl, msg);
   } catch {
-    toast("ks-toast-container", "Network error. Is the API running on port 9090?", "error");
+    toast("ks-toast-container", `Network error. Is the API running at ${API_BASE}?`, "error");
   } finally {
     if (submitBtn) {
       submitBtn.disabled = false;
@@ -238,7 +238,7 @@ export async function submitSignup(form, alertEl) {
       showAlert(alertEl, msg);
     }
   } catch {
-    toast("ks-toast-container", "Network error. Is the API running on port 9090?", "error");
+    toast("ks-toast-container", `Network error. Is the API running at ${API_BASE}?`, "error");
   } finally {
     if (submitBtn) {
       submitBtn.disabled = false;
