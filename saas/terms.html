@@ -54,23 +54,49 @@
                 <p class="article-lead">Effective date: December 31, 2026</p>
               </header>
               <div class="article-body">
-                <p>By using korisec.com or KoriSec Cloud you agree to these terms. The open-source software is additionally licensed under Apache 2.0.</p>
+                <p>These Terms of Use (“Terms”) govern your access to korisec.com and KoriSec Cloud. The open-source KoriSec engine is licensed separately under Apache 2.0.</p>
+
+                <h2>Agreement</h2>
+                <p>By creating an account, clicking through signup, or using the service, you agree to these Terms and our <a href="/privacy.html">Privacy Policy</a>. If you use Cloud on behalf of an organization, you represent that you have authority to bind that organization.</p>
 
                 <h2>Acceptable use</h2>
                 <ul>
-                  <li>Use KoriSec only on systems and repositories you own or are authorized to defend and test.</li>
-                  <li>Do not use the service to attack third parties, distribute malware, or violate applicable law.</li>
-                  <li>Autonomous agents can block traffic and modify code per your policy—you are responsible for configuration and approvals.</li>
+                  <li>Deploy KoriSec only on systems, networks, and repositories you own or are explicitly authorized to monitor and defend.</li>
+                  <li>Do not probe, scan, or disrupt third-party systems; do not upload unlawful content or malware.</li>
+                  <li>You are responsible for agent policy, human approvals, and Fight Mode settings—autonomous actions can block traffic or open pull requests.</li>
+                  <li>Do not attempt to access another customer’s account, tenant, or data; do not share credentials.</li>
                 </ul>
 
-                <h2>KoriSec Cloud</h2>
-                <p>Paid plans renew per the pricing shown at signup unless canceled. We may suspend accounts for abuse, non-payment, or legal requirement. We strive for high availability but do not guarantee uninterrupted service.</p>
+                <h2>Accounts &amp; tenant isolation</h2>
+                <p>Each Cloud account maps to a dedicated tenant ID. You must keep passwords and API keys confidential. We may suspend access for suspected compromise, abuse, or non-payment. You may export or delete account data as described in the Privacy Policy and SOC <strong>Account &amp; privacy</strong> page.</p>
+
+                <h2>KoriSec Cloud service</h2>
+                <ul>
+                  <li>Plans, trials, and renewals are as shown at signup unless we give 30 days’ notice of material price changes.</li>
+                  <li>We target high availability but provide the service <em>as available</em>; scheduled maintenance will be announced when practical.</li>
+                  <li>Support channels and response times depend on your plan.</li>
+                </ul>
+
+                <h2>Customer data &amp; security</h2>
+                <p>You retain ownership of your security data and configuration. You grant us a limited license to host and process it to provide the service. We implement administrative, technical, and organizational measures appropriate to the risk (see Privacy Policy). You are responsible for classifying data you send to LLM providers and for complying with your own regulatory obligations.</p>
 
                 <h2>Self-hosted software</h2>
-                <p>Provided “as is” without warranty per the Apache 2.0 license. You operate your deployment and secure your infrastructure.</p>
+                <p>Self-hosted deployments are provided under Apache 2.0 without warranty. You control updates, secrets, backups, and compliance for your environment.</p>
 
-                <h2>Limitation of liability</h2>
-                <p>To the maximum extent permitted by law, KoriSec is not liable for indirect or consequential damages arising from use of the website, Cloud, or software. Security tooling reduces risk but cannot eliminate it.</p>
+                <h2>Third-party services</h2>
+                <p>Integrations (git forges, LLM vendors, payment processors) are governed by their terms. Your API keys and OAuth tokens remain yours; we act as your technical intermediary when you configure integrations.</p>
+
+                <h2>Intellectual property</h2>
+                <p>We own the Cloud UI, branding, and documentation. Feedback you provide may be used to improve the product without obligation to you. Apache-licensed components remain under their licenses.</p>
+
+                <h2>Termination</h2>
+                <p>You may cancel or delete your account at any time. We may terminate for material breach, illegal use, or extended non-payment. Upon termination, access ends; deletion and retention follow the Privacy Policy.</p>
+
+                <h2>Disclaimers &amp; limitation of liability</h2>
+                <p>Security tools reduce but do not eliminate risk. CLOUD AND SITE ARE PROVIDED “AS IS” TO THE EXTENT PERMITTED BY LAW. WE DISCLAIM IMPLIED WARRANTIES. OUR AGGREGATE LIABILITY FOR CLOUD IS LIMITED TO FEES PAID IN THE TWELVE MONTHS BEFORE THE CLAIM, EXCEPT WHERE LAW FORBIDS LIMITING LIABILITY FOR FRAUD, GROSS NEGLIGENCE, OR PERSONAL INJURY.</p>
+
+                <h2>Governing law</h2>
+                <p>Unless mandatory local law requires otherwise, these Terms are governed by the laws of the jurisdiction where KoriSec is established, with courts in that jurisdiction having exclusive venue. Consumers in the EEA/UK retain mandatory protections.</p>
 
                 <h2>Contact</h2>
                 <p><a class="protected-email" data-u="hello" data-d="korisec.com" data-show="1"></a></p>
@@ -106,8 +132,9 @@
             </ul>
           </div>
         </div>
-        <div class="footer-bottom">
+        <div class="footer-bottom d-flex flex-wrap justify-content-between gap-2 align-items-center">
           <span>&copy; <span id="year"></span> KoriSec · Apache 2.0</span>
+          <span id="site-version-foot"></span>
         </div>
       </div>
     </footer>

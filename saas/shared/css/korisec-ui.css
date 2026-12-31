@@ -274,3 +274,84 @@ label.error {
 [data-bs-theme="dark"] .ks-theme-toggle .icon-moon {
   display: inline;
 }
+
+.ks-version-foot {
+  font-size: 0.75rem;
+  color: var(--ks-muted);
+  line-height: 1.5;
+}
+
+.ks-version-foot a {
+  color: var(--ks-muted);
+  text-decoration: none;
+}
+
+.ks-version-foot a:hover {
+  color: var(--ks-brand);
+}
+
+.ks-version-tag {
+  font-weight: 600;
+  color: var(--ks-muted-soft);
+}
+
+.ks-version-sep {
+  margin: 0 0.35rem;
+  opacity: 0.5;
+}
+
+.foot-note + .auth-version-foot {
+  margin-top: 2.5rem;
+}
+
+.auth-version-foot {
+  margin-top: 2rem;
+  padding-top: 1.15rem;
+  border-top: 1px solid var(--ks-line);
+}
+
+.dash-sidebar-foot .ks-version-foot {
+  font-size: 0.7rem;
+  line-height: 1.45;
+}
+
+.ks-cookie-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 1080;
+  padding: 1rem;
+  background: var(--ks-surface);
+  border-top: 1px solid var(--ks-line);
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.ks-cookie-inner {
+  max-width: 960px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.ks-cookie-title {
+  font-weight: 600;
+  margin: 0 0 0.25rem;
+  font-size: 0.95rem;
+}
+
+.ks-cookie-text {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--ks-muted);
+  max-width: 52rem;
+}
+
+.ks-cookie-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

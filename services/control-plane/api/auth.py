@@ -12,9 +12,12 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pydantic import BaseModel
 
 from deps import get_auth
+from api.auth_deps import require_dashboard_user
 from pkg.auth.jwt_auth import (
     authenticate,
     create_user,
+    delete_user_account,
+    export_user_account,
     issue_token,
     verify_token,
 )
@@ -64,6 +67,23 @@ async def me(credentials: HTTPAuthorizationCredentials = Depends(_bearer)):
     if user is None:
         raise HTTPException(status_code=401, detail="invalid or expired token")
     return user
+
+
+@router.get("/me/export")
+async def export_me(user: dict = Depends(require_dashboard_user)):
+    """GDPR data portability — account metadata (Phase 0)."""
+    data = export_user_account(user["id"])
+    if data is None:
+        raise HTTPException(status_code=404, detail="account not found")
+    return data
+
+
+@router.delete("/me")
+async def delete_me(user: dict = Depends(require_dashboard_user)):
+    """GDPR erasure — deletes dashboard login; revoke API keys separately."""
+    if not delete_user_account(user["id"]):
+        raise HTTPException(status_code=404, detail="account not found")
+    return {"status": "deleted", "detail": "Account credentials removed. Re-signup creates a new tenant."}
 
 
 @router.post("/logout")

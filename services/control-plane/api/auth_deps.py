@@ -80,6 +80,20 @@ def require_scope(required_scope: str = "automation"):
     return dependency
 
 
+async def require_dashboard_user(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
+):
+    """JWT-only — dashboard account actions (export/delete profile)."""
+    _api_key, user = _resolve(credentials)
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="dashboard session required",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return user
+
+
 require_automation = require_scope("automation")
 require_admin = require_scope("*")
 
@@ -88,4 +102,5 @@ __all__ = [
     "require_scope",
     "require_automation",
     "require_admin",
+    "require_dashboard_user",
 ]

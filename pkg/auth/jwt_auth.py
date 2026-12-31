@@ -66,18 +66,31 @@ def _verify_password(password: str, stored: str) -> bool:
     return hmac.compare_digest(dk.hex(), dk_hex)
 
 
+def _public_user(user: dict) -> dict:
+    """Fields safe to return to the authenticated user or export."""
+    tenant_id = user.get("tenant_id") or user["id"]
+    return {
+        "id": user["id"],
+        "email": user["email"],
+        "tenant_id": tenant_id,
+        "created_at": user.get("created_at"),
+    }
+
+
 def create_user(email: str, password: str) -> dict:
     email = email.strip().lower()
     if email in _users:
         raise ValueError("user already exists")
+    user_id = secrets.token_hex(16)
     user = {
-        "id": secrets.token_hex(16),
+        "id": user_id,
         "email": email,
+        "tenant_id": user_id,
         "password_hash": _hash_password(password),
         "created_at": time.time(),
     }
     _users[email] = user
-    return {"id": user["id"], "email": user["email"]}
+    return _public_user(user)
 
 
 def authenticate(email: str, password: str) -> Optional[dict]:
@@ -88,13 +101,15 @@ def authenticate(email: str, password: str) -> Optional[dict]:
         return None
     if not _verify_password(password, user["password_hash"]):
         return None
-    return {"id": user["id"], "email": user["email"]}
+    return _public_user(user)
 
 
 def issue_token(user: dict) -> str:
+    tenant_id = user.get("tenant_id") or user["id"]
     payload = {
         "sub": user["id"],
         "email": user["email"],
+        "tenant_id": tenant_id,
         "iat": int(time.time()),
         "exp": int(time.time()) + JWT_EXPIRY_SECONDS,
     }
@@ -104,7 +119,13 @@ def issue_token(user: dict) -> str:
 def verify_token(token: str) -> Optional[dict]:
     try:
         payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
-        return {"id": payload["sub"], "email": payload["email"]}
+        user_id = payload["sub"]
+        tenant_id = payload.get("tenant_id") or user_id
+        return {
+            "id": user_id,
+            "email": payload["email"],
+            "tenant_id": tenant_id,
+        }
     except Exception:
         return None
 
@@ -112,5 +133,33 @@ def verify_token(token: str) -> Optional[dict]:
 def get_user_by_id(user_id: str) -> Optional[dict]:
     for u in _users.values():
         if u["id"] == user_id:
-            return {"id": u["id"], "email": u["email"]}
+            return _public_user(u)
     return None
+
+
+def _user_record_by_id(user_id: str) -> Optional[dict]:
+    for u in _users.values():
+        if u["id"] == user_id:
+            return u
+    return None
+
+
+def export_user_account(user_id: str) -> Optional[dict]:
+    """GDPR portability — account metadata only (Phase 0)."""
+    user = _user_record_by_id(user_id)
+    if user is None:
+        return None
+    return {
+        "account": _public_user(user),
+        "exported_at": time.time(),
+        "note": "Operational data (campaigns, audit) are scoped to your tenant_id and can be exported via the SOC audit API where enabled.",
+    }
+
+
+def delete_user_account(user_id: str) -> bool:
+    """Right to erasure — removes dashboard user credentials (Phase 0)."""
+    for email, user in list(_users.items()):
+        if user["id"] == user_id:
+            del _users[email]
+            return True
+    return False

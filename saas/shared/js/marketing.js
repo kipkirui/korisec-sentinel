@@ -1,8 +1,15 @@
 /** Shared marketing site behavior (nav, theme, footer). */
 import { initTheme, applyTheme } from "/shared/js/theme.js";
 
-export function initMarketing() {
+export async function initMarketing() {
   initTheme();
+
+  const [{ initCookieConsent }, { mountVersionFooter }] = await Promise.all([
+    import("/shared/js/cookie-consent.js"),
+    import("/shared/js/version-footer.js"),
+  ]);
+  initCookieConsent();
+  mountVersionFooter(document.getElementById("site-version-foot"));
 
   document.querySelectorAll("#theme-toggle").forEach((btn) => {
     btn.addEventListener("click", () => {

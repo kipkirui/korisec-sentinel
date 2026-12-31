@@ -9,8 +9,15 @@ export const API_BASE = (window.KORISEC_API_BASE || "http://127.0.0.1:18080").re
 export const TOKEN_KEY = "korisec_token";
 const REMEMBER_EMAIL_KEY = "korisec_remember_email";
 
-export function initAuthChrome() {
+export async function initAuthChrome() {
   initTheme();
+
+  const [{ mountVersionFooter }, { initCookieConsent }] = await Promise.all([
+    import("/shared/js/version-footer.js"),
+    import("/shared/js/cookie-consent.js"),
+  ]);
+  mountVersionFooter(document.getElementById("auth-version-foot"));
+  initCookieConsent();
 
   document.getElementById("theme-toggle")?.addEventListener("click", () => {
     const root = document.documentElement;

@@ -4,8 +4,6 @@
 
 import { apiDetail } from "/shared/js/api-key.js";
 import { initTheme, themeToggleButton, esc, fmtDate } from "/shared/js/theme.js";
-import { KORISEC_VERSION } from "/shared/js/version.js";
-
 export { esc, fmtDate };
 
 export const API_BASE = (window.KORISEC_API_BASE || "http://127.0.0.1:18080").replace(/\/$/, "");
@@ -267,8 +265,8 @@ export function mountShell({ page, title, eyebrow = "KoriSec" }) {
             `;
           }).join("")}
         </nav>
-        <div class="dash-sidebar-foot small text-secondary">
-          <span class="dash-sidebar-version">KoriSec v${esc(KORISEC_VERSION)}</span>
+        <div class="dash-sidebar-foot">
+          <div id="dash-sidebar-version" class="dash-sidebar-version" aria-label="Release and legal"></div>
         </div>
       </aside>
       <div class="dash-body">
@@ -302,6 +300,9 @@ export function mountShell({ page, title, eyebrow = "KoriSec" }) {
               </button>
               <ul class="dropdown-menu dropdown-menu-end shadow border-0" aria-labelledby="dash-user-menu">
                 <li><span class="dropdown-item-text"><span class="small text-secondary">Signed in</span><br><span class="dash-user-email-menu fw-medium">korisec.local</span></span></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item" href="/dashboard/account.html">Account &amp; privacy</a></li>
+                <li><a class="dropdown-item" href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a></li>
                 <li><hr class="dropdown-divider"></li>
                 <li><button type="button" class="dropdown-item text-danger" id="dash-logout">Sign out</button></li>
               </ul>
@@ -344,6 +345,12 @@ export function mountShell({ page, title, eyebrow = "KoriSec" }) {
   });
 
   initTheme();
+
+  import("/shared/js/version-footer.js").then(({ mountVersionFooter }) => {
+    const foot = root.querySelector("#dash-sidebar-version");
+    if (foot) mountVersionFooter(foot, { className: "dash-sidebar-version ks-version-foot", showLegal: true });
+  });
+  import("/shared/js/cookie-consent.js").then(({ initCookieConsent }) => initCookieConsent());
 
   api("/auth/me")
     .then((user) => {

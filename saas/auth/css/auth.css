@@ -415,6 +415,10 @@
   line-height: 1.5;
 }
 
+.auth-form-card .foot-note {
+  margin-bottom: 0.5rem;
+}
+
 .legal-note {
   text-align: left;
   margin-bottom: 1rem;

@@ -54,27 +54,75 @@
                 <p class="article-lead">Effective date: December 31, 2026</p>
               </header>
               <div class="article-body">
-                <p>KoriSec (“we”) provides the open-source defense agentic swarm and optional KoriSec Cloud hosted control plane. This policy describes data we process when you use our website, Cloud service, or contact us.</p>
+                <p>KoriSec (“we”, “us”) provides the open-source defense agentic swarm and optional <strong>KoriSec Cloud</strong> hosted control plane. This Privacy Policy explains what we process, why, how long we keep it, and the rights you have under GDPR, UK GDPR, and similar laws.</p>
 
-                <h2>Self-hosted deployments</h2>
-                <p>If you self-host KoriSec, you control all data processed by your installation. We do not receive telemetry from self-hosted instances unless you explicitly configure support or error reporting.</p>
-
-                <h2>KoriSec Cloud</h2>
+                <h2 id="roles">Who is responsible</h2>
                 <ul>
-                  <li><strong>Account data</strong> — email, name, hashed password, organization settings.</li>
-                  <li><strong>Security operations data</strong> — campaign metadata, audit logs, integration configuration, and repository identifiers needed to run agents.</li>
-                  <li><strong>Content sent to LLMs</strong> — log excerpts and code snippets required for analysis, per your policy and provider keys you supply.</li>
-                  <li><strong>Billing</strong> — subscription status via our payment processor; we do not store full card numbers.</li>
+                  <li><strong>KoriSec Cloud</strong> — we act as <em>data controller</em> for your account, billing metadata, and website interactions.</li>
+                  <li><strong>Self-hosted KoriSec</strong> — <em>you</em> are the controller for all data on your infrastructure; we do not receive it unless you enable support or outbound integrations.</li>
+                  <li><strong>Customer content</strong> (logs, repo metadata, LLM prompts) on Cloud is processed to deliver the service under your instructions (processor activities described below).</li>
                 </ul>
 
-                <h2>Website</h2>
-                <p>Standard server logs (IP, user agent, timestamps) for security and reliability. Contact us at <a class="protected-email" data-u="hello" data-d="korisec.com" data-show="1"></a>.</p>
+                <h2 id="isolation">Tenant isolation &amp; security</h2>
+                <p>Each Cloud account receives a unique <strong>tenant identifier</strong>. Credentials are verified on every API request; sessions are bearer tokens signed with your deployment secret. Users cannot access another tenant’s dashboard session. Operational data (campaigns, actions, audit) is scoped by <code>tenant_id</code> in the data model; cross-tenant reads are denied at the API layer.</p>
+                <p>We use encryption in transit (TLS), hashed passwords (PBKDF2), least-privilege API keys for automation, and append-only audit logging. LLM provider keys you connect are stored encrypted at rest on your control plane.</p>
 
-                <h2>Your choices</h2>
-                <p>Request access, correction, or deletion of Cloud account data by email. Self-hosted operators handle data subject requests for their own installations.</p>
+                <h2>Self-hosted deployments</h2>
+                <p>If you self-host, you control retention, export, and deletion. We do not collect telemetry by default.</p>
+
+                <h2>KoriSec Cloud — categories of data</h2>
+                <ul>
+                  <li><strong>Account</strong> — email, tenant ID, password hash, sign-in timestamps.</li>
+                  <li><strong>Security operations</strong> — campaign and action metadata, agent status, policy configuration, repository URLs/branches you register.</li>
+                  <li><strong>Audit</strong> — who did what, when (actor, action, target, result).</li>
+                  <li><strong>LLM analysis</strong> — excerpts you or agents submit per policy; routed with keys you provide.</li>
+                  <li><strong>Billing</strong> — subscription status from our payment processor; no full card numbers on our systems.</li>
+                </ul>
+
+                <h2 id="cookies">Cookies &amp; similar technologies</h2>
+                <p>We use a consent banner on the website and dashboard. Categories:</p>
+                <ul>
+                  <li><strong>Essential</strong> — theme preference, cookie consent choice, authentication token in browser storage for the SOC dashboard, load-balancing/security.</li>
+                  <li><strong>Optional</strong> — product analytics (disabled unless you click “Accept all”). We do not sell personal data.</li>
+                </ul>
+                <p>You can withdraw consent by clearing site data or using “Essential only” when prompted.</p>
+
+                <h2>Legal bases (EEA/UK)</h2>
+                <ul>
+                  <li>Contract — running your Cloud account and SOC features you request.</li>
+                  <li>Legitimate interests — security monitoring, abuse prevention, improving reliability.</li>
+                  <li>Consent — optional cookies/analytics where applicable.</li>
+                  <li>Legal obligation — records we must keep for tax or law enforcement requests.</li>
+                </ul>
+
+                <h2 id="rights">Your rights</h2>
+                <p>Depending on your location you may request:</p>
+                <ul>
+                  <li>Access and portability — <strong>Account &amp; privacy</strong> in the SOC dashboard exports account JSON; contact us for full tenant exports.</li>
+                  <li>Rectification — update account email via support until self-service profile ships.</li>
+                  <li>Erasure — delete account in the dashboard or email <a class="protected-email" data-u="privacy" data-d="korisec.com" data-show="1"></a>.</li>
+                  <li>Restriction/objection — where applicable, especially for optional processing.</li>
+                  <li>Complaint — to your supervisory authority; we encourage you to contact us first.</li>
+                </ul>
+                <p>We respond within <strong>30 days</strong> (GDPR Art. 12), often sooner.</p>
+
+                <h2 id="retention">Retention</h2>
+                <p>Account data is kept while your subscription is active. After deletion, backups may persist up to <strong>90 days</strong> before overwrite. Audit logs may be retained longer if your contract requires compliance archives—you can configure export to your SIEM.</p>
+
+                <h2>Subprocessors</h2>
+                <p>We use infrastructure and payment providers under data processing terms (hosting, email delivery, payments). A current list is available on request from <a class="protected-email" data-u="privacy" data-d="korisec.com" data-show="1"></a>.</p>
+
+                <h2>International transfers</h2>
+                <p>If data leaves the EEA/UK, we rely on Standard Contractual Clauses or equivalent safeguards with vendors.</p>
+
+                <h2>Children</h2>
+                <p>KoriSec is a B2B service not directed at children under 16.</p>
+
+                <h2>Changes</h2>
+                <p>We will post updates here with a new effective date. Material changes to Cloud will be notified by email where required.</p>
 
                 <h2>Contact</h2>
-                <p><a class="protected-email" data-u="hello" data-d="korisec.com" data-show="1"></a></p>
+                <p>Privacy: <a class="protected-email" data-u="privacy" data-d="korisec.com" data-show="1"></a> · General: <a class="protected-email" data-u="hello" data-d="korisec.com" data-show="1"></a></p>
 
                 <p class="legal-related mb-0">See also: <a href="/terms.html">Terms of Use</a></p>
               </div>
@@ -107,8 +155,9 @@
             </ul>
           </div>
         </div>
-        <div class="footer-bottom">
+        <div class="footer-bottom d-flex flex-wrap justify-content-between gap-2 align-items-center">
           <span>&copy; <span id="year"></span> KoriSec · Apache 2.0</span>
+          <span id="site-version-foot"></span>
         </div>
       </div>
     </footer>

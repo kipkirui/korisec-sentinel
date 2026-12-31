@@ -23,6 +23,7 @@ Every artifact in `korisec` derives from `VERSION`:
 - `deploy/helm/korisec/Chart.yaml` — `version` + `appVersion`
 - `deploy/helm/korisec/values.yaml` — `global.imageTag` + per-component `imageTag`
 - `tools/korisec-cli/pyproject.toml` — project `version`
+- `saas/shared/js/version.js` — SaaS UI version label & cache-bust query on dashboard CSS
 - `sensors/go_collector/go.mod` — Go module path (no SemVer field; Docker image tagged with `VERSION`)
 
 ## Bumping a release
