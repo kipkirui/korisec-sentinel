@@ -68,6 +68,7 @@
                 · ${esc(String(u.requests_day))} requests today
               </p>
               ${u.blocked ? `<p class="text-danger small mb-0">${esc(u.block_reason || "Hosted access paused")}</p>` : `<p class="text-body-secondary small mb-0">Fair-use limits protect the platform—heavy workloads can move to BYOK Cloud or self-hosted.</p>`}
+              <a href="/dashboard/usage.html" class="btn btn-link btn-sm px-0">View usage audit →</a>
             </div>
           </div>`
         : "";

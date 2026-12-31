@@ -21,6 +21,8 @@ from pkg.auth.install import validate_install_secrets
 from pkg.auth.jwt_auth import _maybe_bootstrap_admin, reload_jwt_secret
 from pkg.llm import LLMRouter
 from pkg.llm.provider_store import LLMProviderStore
+from pkg.llm.usage_ledger import bind_usage_store
+from pkg.llm.usage_store import usage_store_from_env
 from pkg.audit.writer import AuditWriter, MemoryAuditWriter
 from pkg.audit.postgres import PostgresAuditWriter
 from pkg.core.bus import EventPublisher
@@ -64,6 +66,7 @@ async def bootstrap() -> None:
 
     data_dir = Path(os.getenv("KORISEC_DATA_DIR", os.getcwd()))
     _llm_store = LLMProviderStore(path=data_dir / "llm_providers.json")
+    bind_usage_store(usage_store_from_env())
     providers = _llm_store.build_router_providers()
     _llm_router = LLMRouter(providers=providers if providers else None)
 

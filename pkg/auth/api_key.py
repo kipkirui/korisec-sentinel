@@ -17,10 +17,17 @@ from pkg.auth.env_secrets import read_secret
 class APIKey:
     """A single scoped API key."""
 
-    def __init__(self, key: str, scopes: list[str], label: str = "") -> None:
+    def __init__(
+        self,
+        key: str,
+        scopes: list[str],
+        label: str = "",
+        tenant_id: str | None = None,
+    ) -> None:
         self.key = key
         self.scopes = set(scopes)
         self.label = label
+        self.tenant_id = tenant_id
 
     def has_scope(self, scope: str) -> bool:
         return scope in self.scopes or "*" in self.scopes
@@ -50,11 +57,12 @@ class APIKeyStore:
             raw = raw.strip()
             if not raw:
                 continue
-            # Format: key:scope1,scope2 or just key (defaults to automation).
+            # Format: key:scope1|scope2[:tenant_id] or just key (defaults to automation).
             parts = raw.split(":")
             key = parts[0]
+            tenant_id = parts[2].strip() if len(parts) >= 3 and parts[2].strip() else None
             scopes = parts[1].split("|") if len(parts) > 1 else ["automation"]
-            self._keys[key] = APIKey(key, scopes, f"automation-{idx}")
+            self._keys[key] = APIKey(key, scopes, f"automation-{idx}", tenant_id=tenant_id)
 
     def lookup(self, key: str) -> Optional[APIKey]:
         return self._keys.get(key)

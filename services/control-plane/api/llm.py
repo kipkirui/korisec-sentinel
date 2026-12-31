@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
-from api.auth_deps import automation_context, require_admin, require_dashboard_user
+from api.auth_deps import automation_context, enforce_tenant_scope, require_admin, require_dashboard_user
 from deps import get_llm_router, get_llm_store, refresh_llm_router
 from pkg.billing.entitlements import entitlement_summary, hosted_models_enabled
 from pkg.llm.hosted_gateway import (
@@ -15,7 +15,7 @@ from pkg.llm.hosted_gateway import (
     report_hosted_usage,
 )
 from pkg.llm.provider_views import list_providers_for_identity
-from pkg.llm.usage_ledger import usage_summary
+from pkg.llm.usage_ledger import _reason_code, denial_context, get_usage_store, list_usage_events, usage_summary
 
 router = APIRouter()
 
@@ -90,6 +90,10 @@ class HostedAuthorizeBody(BaseModel):
     tenant_id: str
     estimated_tokens: int = Field(default=4096, ge=1, le=200_000)
     model: str = ""
+    service: str = "unknown"
+    action_id: str = ""
+    campaign_id: str = ""
+    correlation_id: str = ""
 
 
 class UsageReportBody(BaseModel):
@@ -98,6 +102,10 @@ class UsageReportBody(BaseModel):
     tokens_out: int = Field(default=0, ge=0)
     model: str = ""
     provider: str = "korisec_hosted"
+    service: str = "unknown"
+    action_id: str = ""
+    campaign_id: str = ""
+    correlation_id: str = ""
 
 
 @router.get("/usage")
@@ -109,27 +117,77 @@ async def llm_usage(user: dict = Depends(require_dashboard_user)):
             "detail": "Usage metering applies to Cloud + AI plans only",
         }
     tid = user.get("tenant_id") or user["id"]
-    return {"hosted_models": True, "usage": usage_summary(tid)}
+    store = get_usage_store()
+    summary = usage_summary(tid)
+    return {
+        "hosted_models": True,
+        "usage": summary,
+        "top_consumers": store.top_consumers(tid, month=summary.get("period"), limit=8),
+        "audit_url": "/dashboard/usage.html",
+    }
+
+
+@router.get("/usage/events")
+async def llm_usage_events(
+    user: dict = Depends(require_dashboard_user),
+    service: str = "",
+    action_id: str = "",
+    campaign_id: str = "",
+    event_type: str = "",
+    date_from: str = "",
+    date_to: str = "",
+    limit: int = 50,
+    offset: int = 0,
+):
+    if not hosted_models_enabled(tenant_id=user.get("tenant_id") or user["id"]):
+        raise HTTPException(status_code=403, detail="Hosted usage audit requires Cloud + AI plan")
+    tid = user.get("tenant_id") or user["id"]
+    return list_usage_events(
+        tid,
+        service=service or None,
+        action_id=action_id or None,
+        campaign_id=campaign_id or None,
+        event_type=event_type or None,
+        date_from=date_from or None,
+        date_to=date_to or None,
+        limit=min(max(limit, 1), 200),
+        offset=max(offset, 0),
+    )
+
+
+@router.get("/usage/services")
+async def llm_usage_services(user: dict = Depends(require_dashboard_user)):
+    if not hosted_models_enabled(tenant_id=user.get("tenant_id") or user["id"]):
+        return {"services": []}
+    tid = user.get("tenant_id") or user["id"]
+    summary = usage_summary(tid)
+    return {"services": get_usage_store().list_services(tid, month=summary.get("period"))}
 
 
 @router.post("/hosted/authorize")
 async def hosted_authorize(body: HostedAuthorizeBody, ctx=Depends(automation_context)):
     """Pre-flight for agent workers — returns routing metadata, never an API key."""
-    user = ctx.get("user")
-    if user is not None:
-        expected = user.get("tenant_id") or user["id"]
-        if body.tenant_id != expected:
-            raise HTTPException(status_code=403, detail="tenant mismatch")
+    enforce_tenant_scope(ctx, body.tenant_id)
     try:
         meta = authorize_hosted_call(
             body.tenant_id,
             estimated_tokens=body.estimated_tokens,
             model=body.model or None,
+            service=body.service or "unknown",
+            action_id=body.action_id or None,
+            campaign_id=body.campaign_id or None,
+            correlation_id=body.correlation_id or None,
         )
     except PermissionError as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc
     except ValueError as exc:
-        raise HTTPException(status_code=429, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=429,
+            detail={
+                "message": str(exc),
+                "audit": denial_context(body.tenant_id, reason_code=_reason_code(str(exc))),
+            },
+        ) from exc
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     if not platform_openrouter_configured():
@@ -140,11 +198,7 @@ async def hosted_authorize(body: HostedAuthorizeBody, ctx=Depends(automation_con
 @router.post("/usage/report")
 async def usage_report(body: UsageReportBody, ctx=Depends(automation_context)):
     """Record token usage after a hosted inference (agents / workers)."""
-    user = ctx.get("user")
-    if user is not None:
-        expected = user.get("tenant_id") or user["id"]
-        if body.tenant_id != expected:
-            raise HTTPException(status_code=403, detail="tenant mismatch")
+    enforce_tenant_scope(ctx, body.tenant_id)
     if body.provider != HOSTED_PROVIDER_ID:
         raise HTTPException(status_code=400, detail="Only hosted usage is metered here")
     try:
@@ -153,6 +207,10 @@ async def usage_report(body: UsageReportBody, ctx=Depends(automation_context)):
             tokens_in=body.tokens_in,
             tokens_out=body.tokens_out,
             model=body.model or None,
+            service=body.service or "unknown",
+            action_id=body.action_id or None,
+            campaign_id=body.campaign_id or None,
+            correlation_id=body.correlation_id or None,
         )
     except PermissionError as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc

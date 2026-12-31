@@ -5,17 +5,18 @@ import os
 import pytest
 
 from pkg.auth import jwt_auth
-from pkg.llm import usage_ledger
 from pkg.llm.hosted_gateway import HOSTED_PROVIDER_ID, authorize_hosted_call, cloud_mode
 from pkg.llm.provider_store import LLMProviderStore
 from pkg.llm.provider_views import list_providers_for_identity
+from pkg.llm.usage_ledger import bind_usage_store, list_usage_events, record_usage
+from pkg.llm.usage_store import MemoryUsageStore
 
 
 @pytest.fixture(autouse=True)
 def _clean(monkeypatch, tmp_path):
     jwt_auth._users.clear()
     jwt_auth._bootstrap_attempted = True
-    usage_ledger._ledgers.clear()
+    bind_usage_store(MemoryUsageStore())
     monkeypatch.setenv("KORISEC_CLOUD_MODE", "true")
     monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-test-secret")
     monkeypatch.delenv("KORISEC_PLATFORM_LLM_API_KEY", raising=False)
@@ -42,15 +43,43 @@ def test_managed_user_sees_hosted_provider_not_platform_key():
     assert "openrouter" not in {r["id"] for r in rows if r.get("source") == "env"}
 
 
-def test_authorize_and_usage_quota():
+def test_usage_audit_per_action():
     user = jwt_auth.create_user("q@example.com", "secret12")
     jwt_auth.update_billing_record(user["id"], plan="managed")
     tid = user["tenant_id"]
-    authorize_hosted_call(tid, estimated_tokens=100)
-    usage_ledger.record_usage(tid, tokens_in=100, tokens_out=50)
-    summary = usage_ledger.usage_summary(tid)
-    assert summary["tokens_total"] == 150
+    record_usage(
+        tid,
+        tokens_in=100,
+        tokens_out=50,
+        service="code-agent",
+        action_id="act-123",
+        campaign_id="camp-9",
+    )
+    events = list_usage_events(tid, service="code-agent")
+    assert events["total"] >= 1
+    assert events["events"][0]["action_id"] == "act-123"
+    assert events["events"][0]["tokens_total"] == 150
 
+
+def test_authorize_denied_writes_audit_event():
+    user = jwt_auth.create_user("d@example.com", "secret12")
+    jwt_auth.update_billing_record(user["id"], plan="managed")
+    tid = user["tenant_id"]
+    authorize_hosted_call(tid, estimated_tokens=10, service="defense-action")
+    with pytest.raises(ValueError):
+        authorize_hosted_call(
+            tid,
+            estimated_tokens=10_000_000,
+            service="defense-action",
+            action_id="act-big",
+        )
+    denied = list_usage_events(tid, event_type="denied")
+    assert denied["total"] >= 1
+    assert denied["events"][0].get("deny_reason")
+
+
+def test_byok_plan_cannot_authorize_hosted():
+    user = jwt_auth.create_user("c@example.com", "secret12")
     jwt_auth.update_billing_record(user["id"], plan="cloud")
     with pytest.raises(PermissionError):
-        authorize_hosted_call(tid)
+        authorize_hosted_call(user["tenant_id"])

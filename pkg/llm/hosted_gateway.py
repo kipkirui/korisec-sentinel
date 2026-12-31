@@ -54,13 +54,25 @@ def authorize_hosted_call(
     *,
     estimated_tokens: int = 4096,
     model: str | None = None,
+    service: str = "unknown",
+    action_id: str | None = None,
+    campaign_id: str | None = None,
+    correlation_id: str | None = None,
 ) -> dict[str, Any]:
     """Validate entitlement + quotas; return routing metadata (no API key)."""
     if not hosted_models_enabled(tenant_id=tenant_id):
         raise PermissionError("Hosted models are not included on your plan")
     if not platform_openrouter_configured():
         raise RuntimeError("Hosted model routing is not configured on this control plane")
-    check_request_allowed(tenant_id, estimated_tokens=estimated_tokens)
+    check_request_allowed(
+        tenant_id,
+        estimated_tokens=estimated_tokens,
+        service=service,
+        action_id=action_id,
+        campaign_id=campaign_id,
+        correlation_id=correlation_id,
+        model=model,
+    )
     return {
         "provider": HOSTED_PROVIDER_ID,
         "gateway": "openrouter",
@@ -88,6 +100,11 @@ def report_hosted_usage(
     tokens_in: int,
     tokens_out: int,
     model: str | None = None,
+    service: str = "unknown",
+    action_id: str | None = None,
+    campaign_id: str | None = None,
+    correlation_id: str | None = None,
+    meta: dict | None = None,
 ) -> dict[str, Any]:
     if not hosted_models_enabled(tenant_id=tenant_id):
         raise PermissionError("Hosted models are not enabled for this tenant")
@@ -96,4 +113,9 @@ def report_hosted_usage(
         tokens_in=tokens_in,
         tokens_out=tokens_out,
         model=model,
+        service=service,
+        action_id=action_id,
+        campaign_id=campaign_id,
+        correlation_id=correlation_id,
+        meta=meta,
     )

@@ -1,90 +1,177 @@
-"""Per-tenant hosted LLM usage and abuse guards (Phase 0 in-memory)."""
+"""Per-tenant hosted LLM quotas with auditable events."""
 
 from __future__ import annotations
 
 import os
-import time
-from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Optional
 
-# Defaults — override per environment / plan in Phase 1 Postgres.
+from pkg.llm.usage_store import UsageEvent, UsageStore, usage_store_from_env
+
 DEFAULT_MONTHLY_TOKEN_LIMIT = int(os.getenv("KORISEC_HOSTED_MONTHLY_TOKEN_LIMIT", "3000000"))
 DEFAULT_DAILY_REQUEST_LIMIT = int(os.getenv("KORISEC_HOSTED_DAILY_REQUEST_LIMIT", "5000"))
 DEFAULT_RPM_LIMIT = int(os.getenv("KORISEC_HOSTED_RPM_LIMIT", "60"))
 MAX_SINGLE_REQUEST_TOKENS = int(os.getenv("KORISEC_HOSTED_MAX_REQUEST_TOKENS", "100000"))
 
-
-def _period_key(ts: float | None = None) -> str:
-    t = time.gmtime(ts or time.time())
-    return f"{t.tm_year:04d}-{t.tm_mon:02d}"
+_store: Optional[UsageStore] = None
 
 
-def _day_key(ts: float | None = None) -> str:
-    t = time.gmtime(ts or time.time())
-    return f"{t.tm_year:04d}-{t.tm_mon:02d}-{t.tm_mday:02d}"
+def bind_usage_store(store: UsageStore) -> None:
+    global _store
+    _store = store
 
 
-@dataclass
-class TenantUsage:
-    tenant_id: str
-    month: str = ""
-    day: str = ""
-    tokens_in: int = 0
-    tokens_out: int = 0
-    requests_month: int = 0
-    requests_day: int = 0
-    rpm_minute: int = 0
-    rpm_count: int = 0
-    blocked: bool = False
-    block_reason: str = ""
-    abuse_flags: list[str] = field(default_factory=list)
-
-
-_ledgers: dict[str, TenantUsage] = {}
-
-
-def _ledger(tenant_id: str) -> TenantUsage:
-    now = time.time()
-    month = _period_key(now)
-    day = _day_key(now)
-    row = _ledgers.get(tenant_id)
-    if row is None or row.month != month:
-        row = TenantUsage(tenant_id=tenant_id, month=month, day=day)
-        _ledgers[tenant_id] = row
-    elif row.day != day:
-        row.day = day
-        row.requests_day = 0
-    return row
+def get_usage_store() -> UsageStore:
+    global _store
+    if _store is None:
+        _store = usage_store_from_env()
+    return _store
 
 
 def monthly_token_limit() -> int:
     return DEFAULT_MONTHLY_TOKEN_LIMIT
 
 
+def _reason_code(message: str) -> str:
+    m = message.lower()
+    if "monthly" in m:
+        return "monthly_cap"
+    if "daily" in m:
+        return "daily_request_cap"
+    if "slow down" in m or "many hosted" in m:
+        return "rpm_burst"
+    if "single request" in m:
+        return "oversized_request"
+    if "suspended" in m or "blocked" in m:
+        return "blocked"
+    return "denied"
+
+
+def record_denied(
+    tenant_id: str,
+    *,
+    message: str,
+    service: str = "unknown",
+    estimated_tokens: int = 0,
+    action_id: str | None = None,
+    campaign_id: str | None = None,
+    correlation_id: str | None = None,
+    model: str | None = None,
+) -> dict[str, Any]:
+    store = get_usage_store()
+    code = _reason_code(message)
+    return store.append_event(
+        UsageEvent(
+            tenant_id=tenant_id,
+            tokens_in=estimated_tokens,
+            tokens_out=0,
+            service=service,
+            action_id=action_id,
+            campaign_id=campaign_id,
+            correlation_id=correlation_id,
+            model=model,
+            event_type="denied",
+            deny_reason=message,
+            reason_code=code,
+        )
+    )
+
+
+def denial_context(tenant_id: str, *, reason_code: str | None = None) -> dict[str, Any]:
+    store = get_usage_store()
+    summary = usage_summary(tenant_id)
+    recent = store.list_events(
+        tenant_id,
+        event_type="denied",
+        limit=5,
+        offset=0,
+    )
+    top = store.top_consumers(tenant_id, month=summary.get("period"), limit=5)
+    return {
+        "summary": summary,
+        "reason_code": reason_code,
+        "recent_denials": recent.get("events", []),
+        "top_consumers": top,
+        "help": "Review usage audit for which actions consumed tokens. Upgrade, add your own keys, or contact support.",
+    }
+
+
 def check_request_allowed(
     tenant_id: str,
     *,
     estimated_tokens: int = 0,
+    service: str = "unknown",
+    action_id: str | None = None,
+    campaign_id: str | None = None,
+    correlation_id: str | None = None,
+    model: str | None = None,
 ) -> None:
-    """Raise ValueError when hosted usage should be refused."""
-    row = _ledger(tenant_id)
+    store = get_usage_store()
+    row = store.get_state(tenant_id)
     if row.blocked:
-        raise ValueError(row.block_reason or "Hosted model access is suspended")
+        msg = row.block_reason or "Hosted model access is suspended"
+        record_denied(
+            tenant_id,
+            message=msg,
+            service=service,
+            estimated_tokens=estimated_tokens,
+            action_id=action_id,
+            campaign_id=campaign_id,
+            correlation_id=correlation_id,
+            model=model,
+        )
+        raise ValueError(msg)
 
     if estimated_tokens > MAX_SINGLE_REQUEST_TOKENS:
+        msg = "Single request exceeds hosted token limit"
         row.abuse_flags.append("oversized_request")
-        raise ValueError("Single request exceeds hosted token limit")
+        store.save_state(row)
+        record_denied(
+            tenant_id,
+            message=msg,
+            service=service,
+            estimated_tokens=estimated_tokens,
+            action_id=action_id,
+            campaign_id=campaign_id,
+            correlation_id=correlation_id,
+            model=model,
+        )
+        raise ValueError(msg)
 
     total = row.tokens_in + row.tokens_out + estimated_tokens
     if total > monthly_token_limit():
         row.blocked = True
         row.block_reason = "Monthly hosted token budget exceeded"
         row.abuse_flags.append("monthly_cap")
+        store.save_state(row)
+        record_denied(
+            tenant_id,
+            message=row.block_reason,
+            service=service,
+            estimated_tokens=estimated_tokens,
+            action_id=action_id,
+            campaign_id=campaign_id,
+            correlation_id=correlation_id,
+            model=model,
+        )
         raise ValueError(row.block_reason)
 
     if row.requests_day >= DEFAULT_DAILY_REQUEST_LIMIT:
         row.abuse_flags.append("daily_request_cap")
-        raise ValueError("Daily hosted request limit reached — try again tomorrow or bring your own keys")
+        store.save_state(row)
+        msg = "Daily hosted request limit reached — try again tomorrow or bring your own keys"
+        record_denied(
+            tenant_id,
+            message=msg,
+            service=service,
+            estimated_tokens=estimated_tokens,
+            action_id=action_id,
+            campaign_id=campaign_id,
+            correlation_id=correlation_id,
+            model=model,
+        )
+        raise ValueError(msg)
+
+    import time
 
     now_min = int(time.time() // 60)
     if row.rpm_minute != now_min:
@@ -92,8 +179,21 @@ def check_request_allowed(
         row.rpm_count = 0
     if row.rpm_count >= DEFAULT_RPM_LIMIT:
         row.abuse_flags.append("rpm_burst")
-        raise ValueError("Too many hosted requests — slow down or use your own provider keys")
+        store.save_state(row)
+        msg = "Too many hosted requests — slow down or use your own provider keys"
+        record_denied(
+            tenant_id,
+            message=msg,
+            service=service,
+            estimated_tokens=estimated_tokens,
+            action_id=action_id,
+            campaign_id=campaign_id,
+            correlation_id=correlation_id,
+            model=model,
+        )
+        raise ValueError(msg)
     row.rpm_count += 1
+    store.save_state(row)
 
 
 def record_usage(
@@ -102,9 +202,14 @@ def record_usage(
     tokens_in: int = 0,
     tokens_out: int = 0,
     model: str | None = None,
+    service: str = "unknown",
+    action_id: str | None = None,
+    campaign_id: str | None = None,
+    correlation_id: str | None = None,
     meta: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    row = _ledger(tenant_id)
+    store = get_usage_store()
+    row = store.get_state(tenant_id)
     row.tokens_in += max(0, int(tokens_in))
     row.tokens_out += max(0, int(tokens_out))
     row.requests_month += 1
@@ -115,11 +220,27 @@ def record_usage(
         row.blocked = True
         row.block_reason = "Monthly hosted token budget exceeded"
 
+    store.save_state(row)
+    store.append_event(
+        UsageEvent(
+            tenant_id=tenant_id,
+            tokens_in=tokens_in,
+            tokens_out=tokens_out,
+            service=service,
+            action_id=action_id,
+            campaign_id=campaign_id,
+            correlation_id=correlation_id,
+            model=model,
+            event_type="inference",
+            meta=meta or {},
+        )
+    )
     return usage_summary(tenant_id)
 
 
 def usage_summary(tenant_id: str) -> dict[str, Any]:
-    row = _ledger(tenant_id)
+    store = get_usage_store()
+    row = store.get_state(tenant_id)
     used = row.tokens_in + row.tokens_out
     limit = monthly_token_limit()
     return {
@@ -140,8 +261,16 @@ def usage_summary(tenant_id: str) -> dict[str, Any]:
     }
 
 
+def list_usage_events(tenant_id: str, **filters) -> dict[str, Any]:
+    return get_usage_store().list_events(tenant_id, **filters)
+
+
 def admin_set_blocked(tenant_id: str, *, blocked: bool, reason: str = "") -> dict[str, Any]:
-    row = _ledger(tenant_id)
+    store = get_usage_store()
+    row = store.get_state(tenant_id)
     row.blocked = blocked
     row.block_reason = reason if blocked else ""
+    store.save_state(row)
+    if blocked:
+        record_denied(tenant_id, message=reason or "Administratively blocked", service="platform")
     return usage_summary(tenant_id)

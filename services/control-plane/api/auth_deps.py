@@ -98,6 +98,20 @@ require_automation = require_scope("automation")
 require_admin = require_scope("*")
 
 
+def enforce_tenant_scope(ctx: dict, tenant_id: str) -> None:
+    """JWT user or tenant-scoped automation key must match tenant_id."""
+    user = ctx.get("user")
+    if user is not None:
+        expected = user.get("tenant_id") or user["id"]
+        if tenant_id != expected:
+            raise HTTPException(status_code=403, detail="tenant mismatch")
+        return
+    api_key = ctx.get("api_key")
+    if api_key is not None and getattr(api_key, "tenant_id", None):
+        if tenant_id != api_key.tenant_id:
+            raise HTTPException(status_code=403, detail="tenant mismatch for automation key")
+
+
 async def automation_context(
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
 ):
@@ -124,4 +138,5 @@ __all__ = [
     "require_admin",
     "require_dashboard_user",
     "automation_context",
+    "enforce_tenant_scope",
 ]
