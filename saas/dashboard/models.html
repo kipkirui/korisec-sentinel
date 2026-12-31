@@ -6,17 +6,25 @@
   <title>AI models — KoriSec</title>
   <meta name="robots" content="noindex, nofollow">
   <link rel="icon" href="/favicon.png" type="image/png">
+  <meta name="color-scheme" content="light dark">
+  <script src="/shared/js/theme-init.js"></script>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
+  <link href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css" rel="stylesheet" crossorigin="anonymous">
   <link rel="stylesheet" href="/shared/css/design-tokens.css">
-  <link rel="stylesheet" href="/dashboard/css/dash.css?v=2">
+  <link rel="stylesheet" href="/shared/css/korisec-ui.css">
+  <link rel="stylesheet" href="/dashboard/css/dash.css?v=4">
 </head>
 <body>
   <div id="dash-root"></div>
+  <script src="/shared/js/vendors-loader.js"></script>
   <script type="module">
-    import { mountShell, contentEl, showContentSkeleton, esc, fmtDate, api } from "/dashboard/js/soc.js";
-    import { initTheme } from "/shared/js/theme.js";
+    import {
+      mountShell, contentEl, esc, fmtDate, api,
+      requireAuth, initDataTable, pageHeader, cardPanel, dataTableWrap, confirmAction, showToast, waitForVendors,
+    } from "/dashboard/js/soc.js";
 
     const PROVIDER_DEFAULTS = {
-      openrouter: { model: "anthropic/claude-3.5-sonnet", tags: "code, security_analysis, tool_use, fast", keyLabel: "OpenRouter API key", keyPlaceholder: "sk-or-v1-… (one key, many models)" },
+      openrouter: { model: "anthropic/claude-3.5-sonnet", tags: "code, security_analysis, tool_use, fast", keyLabel: "OpenRouter API key", keyPlaceholder: "sk-or-v1-…" },
       openai: { model: "gpt-4o", tags: "code, tool_use, fast", keyLabel: "API key", keyPlaceholder: "sk-…" },
       anthropic: { model: "claude-3-5-sonnet-20241022", tags: "code, security_analysis, tool_use", keyLabel: "API key", keyPlaceholder: "sk-ant-…" },
       ollama: { model: "llama3.2", tags: "code, fast, cheap", keyLabel: "Base URL", keyPlaceholder: "http://localhost:11434" },
@@ -26,33 +34,39 @@
     };
 
     async function load() {
-      const token = localStorage.getItem("korisec_token") || localStorage.getItem("korisec_api_key");
-      if (!token) { location.replace("/auth/login"); return; }
+      if (!(await requireAuth())) return;
       mountShell({ page: "models", title: "AI models", eyebrow: "Model connections" });
       const el = contentEl();
 
       let routes = [];
       let providers = [];
-      try { routes = (await api("/llm/routes")).routes || []; } catch {}
-      try { providers = (await api("/llm/providers")).providers || []; } catch {}
+      try {
+        routes = (await api("/llm/routes")).routes || [];
+      } catch {}
+      try {
+        providers = (await api("/llm/providers")).providers || [];
+      } catch {}
+
+      const connected = providers.filter((m) => m.status === "connected").length;
 
       el.innerHTML = `
-        <div class="dash-top" style="margin-bottom:1rem;">
-          <div>
-            <p class="dash-eyebrow">AI model connections</p>
-            <h1>Connected models</h1>
-          </div>
-          <div class="dash-actions">
-            <button class="btn btn-outline" id="btn-refresh">Refresh</button>
-          </div>
+        ${pageHeader({
+          title: "Connected models",
+          subtitle: "LLM routing",
+          actionsHtml: '<button type="button" class="btn btn-outline-secondary btn-sm" id="btn-refresh">Refresh</button>',
+        })}
+        <div class="alert alert-secondary border-0 small mb-4" role="note">
+          Keys stay on your install (encrypted at rest). You can also set <code>OPENROUTER_API_KEY</code> in <code>.env</code>.
         </div>
-
-        <div class="panel">
-          <div class="panel-body">
-            <form id="add-model-form" style="display:flex;flex-direction:column;gap:0.75rem;max-width:560px;">
-              <div class="field">
-                <label class="label">Provider</label>
-                <select id="new-provider" class="input">
+        <div class="card border-0 shadow-sm mb-4">
+          <div class="card-header bg-transparent border-bottom py-3">
+            <h3 class="h6 mb-0 fw-semibold">Connect a provider</h3>
+          </div>
+          <div class="card-body">
+            <form id="add-model-form" class="row g-3" style="max-width:720px">
+              <div class="col-12">
+                <label class="form-label" for="new-provider">Provider</label>
+                <select id="new-provider" class="form-select">
                   <option value="openrouter">OpenRouter (recommended — one key)</option>
                   <option value="openai">OpenAI (direct)</option>
                   <option value="anthropic">Anthropic (direct)</option>
@@ -62,78 +76,68 @@
                   <option value="gemini">Google Gemini</option>
                 </select>
               </div>
-              <p class="mono hint" style="color:var(--ks-muted);font-size:0.8rem;">Self-hosted: keys stay on your install (encrypted at rest). Or set <code>OPENROUTER_API_KEY</code> in <code>.env</code>.</p>
-              <div class="field">
-                <label class="label" id="key-label">API key</label>
-                <input type="password" class="input" id="new-api-key" placeholder="sk-…">
+              <div class="col-12">
+                <label class="form-label" id="key-label" for="new-api-key">API key</label>
+                <input type="password" class="form-control" id="new-api-key" autocomplete="off">
               </div>
-              <div class="field">
-                <label class="label">Model</label>
-                <input type="text" class="input" id="new-model" placeholder="e.g. anthropic/claude-3.5-sonnet on OpenRouter">
+              <div class="col-md-6">
+                <label class="form-label" for="new-model">Model</label>
+                <input type="text" class="form-control" id="new-model" placeholder="provider/model id">
               </div>
-              <div class="field">
-                <label class="label">Capability tags</label>
-                <input type="text" class="input" id="new-tags" placeholder="code, security_analysis, tool_use">
-                <p class="mono hint" style="margin-top:0.3rem;color:var(--ks-muted);font-size:0.8rem;">Routes tasks by capability: code, security_analysis, unconstrained, tool_use, fast, cheap</p>
+              <div class="col-md-6">
+                <label class="form-label" for="new-tags">Capability tags</label>
+                <input type="text" class="form-control" id="new-tags" placeholder="code, security_analysis, tool_use">
+                <div class="form-text">Route tasks: code, security_analysis, tool_use, fast, cheap, unconstrained</div>
               </div>
-              <button type="submit" class="btn btn-primary">Connect model</button>
+              <div class="col-12">
+                <button type="submit" class="btn btn-primary">Connect model</button>
+              </div>
             </form>
           </div>
         </div>
-
-        <div class="panel mt-1">
-          <div class="panel-head"><h2>Model registry (${providers.length})</h2></div>
-          <div class="table-wrap">
-            <table class="dash-table display stripe" style="width:100%">
-              <thead>
-                <tr><th>Provider</th><th>Model</th><th>Capabilities</th><th>Status</th><th>Last route</th><th></th></tr>
-              </thead>
-              <tbody>
-                ${providers.map(m => {
-                  const last = routes.find(r => r.provider === m.id);
-                  const modelName = (m.models && m.models[0]) ? m.models[0] : "—";
-                  const tags = m.capability_tags || [];
-                  const connected = m.status === "connected";
-                  return `
-                    <tr>
-                      <td>${esc(m.label || m.id)}</td>
-                      <td><span class="mono" style="color:var(--ks-muted);">${esc(modelName)}</span></td>
-                      <td>${tags.map(t => `<span class="badge badge-sev-medium" style="font-size:0.7rem;margin-right:0.25rem;">${esc(t)}</span>`).join("")}</td>
-                      <td><span class="badge ${connected ? "badge-sev-ok" : "badge-sev-muted"}">${esc(m.status)}${m.source === "env" ? " (env)" : ""}</span></td>
-                      <td>${last ? esc(fmtDate(last.timestamp)) : "—"}</td>
-                      <td>
-                        ${connected ? `<button class="btn btn-outline btn-sm" onclick="window.KSApp.disconnect('${esc(m.id)}')">Disconnect</button>` : `<button class="btn btn-outline btn-sm" onclick="window.KSApp.connect('${esc(m.id)}')">Connect</button>`}
-                      </td>
-                    </tr>
-                  `;
-                }).join("")}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="panel mt-1">
-          <div class="panel-head"><h2>Recent LLM routing decisions</h2></div>
-          <div class="table-wrap">
-            <table class="dash-table display stripe" style="width:100%">
-              <thead>
-                <tr><th>Time</th><th>Provider</th><th>Model</th><th>Tags</th><th>Reason</th><th>Attempt</th></tr>
-              </thead>
-              <tbody>
-                ${routes.slice(0, 8).map(r => `
-                  <tr>
-                    <td>${esc(fmtDate(r.timestamp))}</td>
-                    <td>${esc(r.provider)}</td>
-                    <td><span class="mono">${esc(r.model || "—")}</span></td>
-                    <td><span class="badge badge-sev-medium" style="font-size:0.7rem;">${esc((r.capability_tags || []).join(", "))}</span></td>
-                    <td>${esc(r.reason || "—")}</td>
-                    <td>${esc(r.attempt)}</td>
-                  </tr>
-                `).join("") || `<tr><td colspan="6" style="text-align:center;color:var(--ks-muted);">No routing decisions yet.</td></tr>`}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        ${cardPanel({
+          title: "Model registry",
+          subtitle: `${connected} connected · ${providers.length} in catalog`,
+          bodyHtml: dataTableWrap(
+            "tbl-models",
+            "<th>Provider</th><th>Model</th><th>Capabilities</th><th>Status</th><th>Last route</th><th></th>",
+            providers.map((m) => {
+              const last = routes.find((r) => r.provider === m.id);
+              const modelName = m.models && m.models[0] ? m.models[0] : "—";
+              const tags = m.capability_tags || [];
+              const isConn = m.status === "connected";
+              return `
+              <tr>
+                <td>${esc(m.label || m.id)}</td>
+                <td class="mono text-secondary">${esc(modelName)}</td>
+                <td>${tags.map((t) => `<span class="badge text-bg-primary me-1">${esc(t)}</span>`).join("") || "—"}</td>
+                <td><span class="badge ${isConn ? "text-bg-success" : "text-bg-secondary"}">${esc(m.status)}${m.source === "env" ? " (env)" : ""}</span></td>
+                <td data-order="${esc(last?.timestamp || "")}">${last ? esc(fmtDate(last.timestamp)) : "—"}</td>
+                <td class="text-nowrap">
+                  ${isConn
+                    ? `<button type="button" class="btn btn-sm btn-outline-danger" data-disconnect="${esc(m.id)}">Disconnect</button>`
+                    : `<button type="button" class="btn btn-sm btn-outline-primary" data-connect="${esc(m.id)}">Connect</button>`}
+                </td>
+              </tr>`;
+            }).join("")
+          ),
+        })}
+        ${cardPanel({
+          title: "Recent routing decisions",
+          bodyHtml: dataTableWrap(
+            "tbl-routes",
+            "<th>Time</th><th>Provider</th><th>Model</th><th>Tags</th><th>Reason</th><th>Attempt</th>",
+            routes.map((r) => `
+              <tr>
+                <td data-order="${esc(r.timestamp || "")}">${esc(fmtDate(r.timestamp))}</td>
+                <td>${esc(r.provider)}</td>
+                <td class="mono">${esc(r.model || "—")}</td>
+                <td><span class="badge text-bg-secondary">${esc((r.capability_tags || []).join(", "))}</span></td>
+                <td>${esc(r.reason || "—")}</td>
+                <td>${esc(r.attempt)}</td>
+              </tr>`).join("")
+          ),
+        })}
       `;
 
       const providerSel = document.getElementById("new-provider");
@@ -148,34 +152,65 @@
       applyProviderDefaults();
 
       document.getElementById("btn-refresh")?.addEventListener("click", load);
+
+      el.querySelectorAll("[data-connect]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.getAttribute("data-connect");
+          if (providerSel) providerSel.value = id;
+          applyProviderDefaults();
+          document.getElementById("new-api-key")?.focus();
+        });
+      });
+
+      el.querySelectorAll("[data-disconnect]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.getAttribute("data-disconnect");
+          confirmAction({
+            title: "Disconnect provider?",
+            body: `Remove stored credentials for ${id}? Routing will fall back to env or other providers.`,
+            confirmText: "Disconnect",
+            danger: true,
+            onConfirm: async () => {
+              try {
+                await api(`/llm/providers/${encodeURIComponent(id)}`, { method: "DELETE" });
+                showToast("Provider disconnected.", "success");
+                load();
+              } catch (err) {
+                showToast(err.message, "danger", "Failed");
+              }
+            },
+          });
+        });
+      });
+
+      await initDataTable("#tbl-models", { emptyTable: "No providers in catalog." });
+      await initDataTable("#tbl-routes", { order: [[0, "desc"]], emptyTable: "No routing decisions yet." });
+
       document.getElementById("add-model-form")?.addEventListener("submit", async (e) => {
         e.preventDefault();
+        await waitForVendors();
+        const $ = window.jQuery;
         const provider = document.getElementById("new-provider").value;
-        const apiKey = document.getElementById("new-api-key").value;
-        const model = document.getElementById("new-model").value;
-        const tags = document.getElementById("new-tags").value.split(",").map(t => t.trim()).filter(Boolean);
+        const apiKey = document.getElementById("new-api-key").value.trim();
+        const model = document.getElementById("new-model").value.trim();
+        const tags = document.getElementById("new-tags").value.split(",").map((t) => t.trim()).filter(Boolean);
+        if ($ && !apiKey && provider !== "ollama") {
+          showToast("Enter an API key or base URL.", "danger", "Validation");
+          return;
+        }
+        if (!model) {
+          showToast("Enter a model id.", "danger", "Validation");
+          return;
+        }
         try {
           await api("/llm/providers", { method: "POST", body: { provider, api_key: apiKey, model, capability_tags: tags } });
-          alert(`Connected ${provider}.`);
+          showToast(`Connected ${provider}.`, "success");
           load();
-        } catch (err) { alert(err.message); }
+        } catch (err) {
+          showToast(err.message, "danger", "Connect failed");
+        }
       });
     }
-
-    window.KSApp = {
-      connect: async (id) => {
-        document.getElementById("new-provider").value = id;
-        document.getElementById("new-provider").dispatchEvent(new Event("change"));
-        document.getElementById("new-api-key")?.focus();
-      },
-      disconnect: async (id) => {
-        if (!confirm(`Disconnect AI model ${id}?`)) return;
-        try {
-          await api(`/llm/providers/${esc(id)}`, { method: "DELETE" });
-          load();
-        } catch (err) { alert(err.message); }
-      },
-    };
 
     load();
   </script>

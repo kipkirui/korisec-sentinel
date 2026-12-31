@@ -3,22 +3,29 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Overview — KoriSec</title>
+  <meta name="color-scheme" content="light dark">
+  <title>Overview — KoriSec SOC</title>
   <meta name="robots" content="noindex, nofollow">
   <link rel="icon" href="/favicon.png" type="image/png">
+  <script src="/shared/js/theme-init.js"></script>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
+  <link href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css" rel="stylesheet" crossorigin="anonymous">
   <link rel="stylesheet" href="/shared/css/design-tokens.css">
-  <link rel="stylesheet" href="/dashboard/css/dash.css?v=2">
+  <link rel="stylesheet" href="/shared/css/korisec-ui.css">
+  <link rel="stylesheet" href="/dashboard/css/dash.css?v=4">
 </head>
 <body>
   <div id="dash-root"></div>
+  <script src="/shared/js/vendors-loader.js"></script>
   <script type="module">
-    import { mountShell, contentEl, showContentSkeleton, severityClass, statusPill, fmtDate, esc, api } from "/dashboard/js/soc.js";
-    import { initTheme } from "/shared/js/theme.js";
+    import {
+      mountShell, contentEl, showContentSkeleton, severityClass, statusPill, fmtDate, esc, api,
+      requireAuth, crmStatCard, cardPanel, dataTableWrap, pageHeader, initDataTable, confirmAction, showToast,
+    } from "/dashboard/js/soc.js";
 
     async function load() {
-      const token = localStorage.getItem("korisec_token");
-      if (!token) { location.replace("/auth/login"); return; }
-      mountShell({ page: "overview", title: "Overview", eyebrow: "KoriSec · Live defense" });
+      if (!(await requireAuth())) return;
+      mountShell({ page: "overview", title: "Overview", eyebrow: "Live defense" });
       const el = contentEl();
       showContentSkeleton({ stats: 6, tables: 2, cols: 4 });
 
@@ -29,126 +36,95 @@
       try { agents = (await api("/agents")).agents || []; } catch {}
       try { health = await api("/health"); } catch { health = { status: "unknown" }; }
 
-      const pendingActions = actions.filter(a => a.status === "pending");
-      const activeCampaigns = campaigns.filter(c => c.status === "active");
-      const criticalCampaigns = campaigns.filter(c => c.severity === "critical");
-      const onlineAgents = agents.filter(a => a.status === "online" || a.status === "healthy").length;
+      const pendingActions = actions.filter((a) => a.status === "pending");
+      const activeCampaigns = campaigns.filter((c) => c.status === "active");
+      const criticalCampaigns = campaigns.filter((c) => c.severity === "critical");
+      const onlineAgents = agents.filter((a) => ["online", "healthy"].includes(String(a.status).toLowerCase())).length;
 
       el.innerHTML = `
-        <div class="stat-grid">
-          <div class="stat-card">
-            <div class="label">System status</div>
-            <div class="value" style="font-size:0.95rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--ks-ok);">${esc(health?.status ?? "unknown")}</div>
-          </div>
-          <div class="stat-card">
-            <div class="label">Active campaigns</div>
-            <div class="value">${activeCampaigns.length}</div>
-          </div>
-          <div class="stat-card">
-            <div class="label">Critical campaigns</div>
-            <div class="value" style="color:var(--ks-err);">${criticalCampaigns.length}</div>
-          </div>
-          <div class="stat-card">
-            <div class="label">Actions awaiting approval</div>
-            <div class="value" style="color:var(--ks-warn);">${pendingActions.length}</div>
-          </div>
-          <div class="stat-card">
-            <div class="label">Online agents</div>
-            <div class="value">${onlineAgents}</div>
-          </div>
-          <div class="stat-card">
-            <div class="label">Fight mode</div>
-            <div class="value" style="color:${fightMode && fightMode.enabled ? "var(--ks-err)" : "var(--ks-muted)"};">${fightMode && fightMode.enabled ? "ON" : "off"}</div>
-          </div>
+        ${pageHeader({ title: "Security operations overview", subtitle: "Live defense", actionsHtml: '<button class="btn btn-outline-secondary btn-sm" id="btn-refresh">Refresh</button>' })}
+        <div class="row g-4 mb-4 ks-stat-grid">
+          ${crmStatCard({ label: "System", value: (health?.status || "unknown").toUpperCase(), hint: "Control plane", accent: "var(--ks-ok)" })}
+          ${crmStatCard({ label: "Active campaigns", value: activeCampaigns.length, hint: "Open incidents" })}
+          ${crmStatCard({ label: "Critical", value: criticalCampaigns.length, hint: "Needs attention", accent: "var(--ks-err)" })}
+          ${crmStatCard({ label: "Pending approvals", value: pendingActions.length, hint: "Defense actions", accent: "var(--ks-warn)" })}
+          ${crmStatCard({ label: "Agents online", value: onlineAgents, hint: `of ${agents.length} registered` })}
+          ${crmStatCard({ label: "Fight mode", value: fightMode?.enabled ? "ON" : "Off", hint: fightMode?.enabled ? "Escalated autonomy" : "Normal policy", accent: fightMode?.enabled ? "var(--ks-err)" : "var(--ks-muted)" })}
         </div>
-
-        <div class="panel">
-          <div class="panel-head"><h2>Active campaigns</h2></div>
-          <div class="table-wrap">
-            <table class="dash-table display stripe" style="width:100%">
-              <thead>
-                <tr><th>Campaign</th><th>Severity</th><th>Status</th><th>Tactics</th><th>First seen</th><th></th></tr>
-              </thead>
-              <tbody>
-                ${activeCampaigns.map(c => `
-                  <tr>
-                    <td>${esc(c.campaign_id)}</td>
-                    <td><span class="badge ${severityClass(c.severity)}">${esc(c.severity)}</span></td>
-                    <td>${statusPill(c.status)}</td>
-                    <td>${esc((c.tactics || []).join(", ") || "—")}</td>
-                    <td>${esc(fmtDate(c.first_seen))}</td>
-                    <td><a href="/dashboard/campaigns.html?id=${esc(c.campaign_id)}" class="btn btn-outline btn-sm">View</a></td>
-                  </tr>
-                `).join("") || `<tr><td colspan="6" style="text-align:center;color:var(--ks-muted);">No active campaigns.</td></tr>`}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="panel mt-1">
-          <div class="panel-head"><h2>Actions awaiting approval</h2></div>
-          <div class="table-wrap">
-            <table class="dash-table display stripe" style="width:100%">
-              <thead>
-                <tr><th>Action</th><th>Type</th><th>Campaign</th><th>Fight mode</th><th>Decision</th></tr>
-              </thead>
-              <tbody>
-                ${pendingActions.map(a => `
-                  <tr>
-                    <td>${esc(a.action_id)}</td>
-                    <td>${esc(a.action_type)}</td>
-                    <td>${esc(a.campaign_id)}</td>
-                    <td>${a.fight_mode ? "<span class='badge badge-sev-critical'>FM</span>" : "—"}</td>
-                    <td>
-                      <button class="btn btn-outline btn-sm" onclick="window.KSApp.approveAction('${esc(a.action_id)}')">Approve</button>
-                      <button class="btn btn-outline btn-sm" onclick="window.KSApp.denyAction('${esc(a.action_id)}')">Deny</button>
-                    </td>
-                  </tr>
-                `).join("") || `<tr><td colspan="5" style="text-align:center;color:var(--ks-muted);">No actions awaiting approval.</td></tr>`}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="panel mt-1">
-          <div class="panel-head"><h2>Registered agents</h2><span class="mono">${agents.length} agent${agents.length !== 1 ? "s" : ""}</span></div>
-          <div class="table-wrap">
-            <table class="dash-table display stripe" style="width:100%">
-              <thead>
-                <tr><th>Agent ID</th><th>Role</th><th>Status</th><th>Last heartbeat</th></tr>
-              </thead>
-              <tbody>
-                ${agents.map(a => `
-                  <tr>
-                    <td>${esc(a.agent_id)}</td>
-                    <td>${esc(a.role)}</td>
-                    <td>${statusPill(a.status)}</td>
-                    <td>${esc(fmtDate(a.last_heartbeat))}</td>
-                  </tr>
-                `).join("") || `<tr><td colspan="4" style="text-align:center;color:var(--ks-muted);">No agents registered.</td></tr>`}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        ${cardPanel({
+          title: "Active campaigns",
+          subtitle: "Correlated attack activity",
+          bodyHtml: dataTableWrap(
+            "tbl-campaigns",
+            "<th>Campaign</th><th>Severity</th><th>Status</th><th>Tactics</th><th>First seen</th><th class=\"text-end\">Actions</th>",
+            activeCampaigns.map((c) => `
+              <tr>
+                <td class="mono">${esc(c.campaign_id)}</td>
+                <td><span class="badge ${severityClass(c.severity)}">${esc(c.severity)}</span></td>
+                <td>${statusPill(c.status)}</td>
+                <td>${esc((c.tactics || []).join(", ") || "—")}</td>
+                <td data-order="${esc(c.first_seen || "")}">${esc(fmtDate(c.first_seen))}</td>
+                <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="/dashboard/campaigns.html?id=${encodeURIComponent(c.campaign_id)}">View</a></td>
+              </tr>`).join("")
+          ),
+        })}
+        ${cardPanel({
+          title: "Actions awaiting approval",
+          bodyHtml: dataTableWrap(
+            "tbl-actions",
+            "<th>Action</th><th>Type</th><th>Campaign</th><th>Fight mode</th><th class=\"text-end\">Decision</th>",
+            pendingActions.map((a) => `
+              <tr>
+                <td class="mono">${esc(a.action_id)}</td>
+                <td>${esc(a.action_type)}</td>
+                <td>${esc(a.campaign_id)}</td>
+                <td>${a.fight_mode ? '<span class="badge text-bg-danger">FM</span>' : "—"}</td>
+                <td class="text-nowrap text-end">
+                  <button class="btn btn-sm btn-success me-1" data-approve="${esc(a.action_id)}">Approve</button>
+                  <button class="btn btn-sm btn-outline-danger" data-deny="${esc(a.action_id)}">Deny</button>
+                </td>
+              </tr>`).join("")
+          ),
+        })}
       `;
 
-      window.KSApp = {
-        approveAction: async (id) => {
-          if (!confirm(`Approve defense action ${id}?`)) return;
-          try {
-            await api(`/actions/${id}/approve`, { method: "POST" });
-            load();
-          } catch (e) { alert(e.message); }
-        },
-        denyAction: async (id) => {
+      document.getElementById("btn-refresh")?.addEventListener("click", () => load());
+      await initDataTable("#tbl-campaigns", { order: [[4, "desc"]], emptyTable: "No active campaigns." });
+      await initDataTable("#tbl-actions", { order: [[0, "desc"]], emptyTable: "No pending actions." });
+
+      el.querySelectorAll("[data-approve]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const id = btn.getAttribute("data-approve");
+          await confirmAction({
+            title: "Approve defense action?",
+            body: `Execute action ${id}? This may block traffic or change production controls.`,
+            confirmText: "Approve",
+            onConfirm: async () => {
+              try {
+                await api(`/actions/${id}/approve`, { method: "POST" });
+                showToast("Action approved.", "success");
+                load();
+              } catch (e) {
+                showToast(e.message, "danger", "Failed");
+              }
+            },
+          });
+        });
+      });
+      el.querySelectorAll("[data-deny]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const id = btn.getAttribute("data-deny");
           const reason = prompt(`Deny reason for ${id}:`);
           if (reason === null) return;
           try {
             await api(`/actions/${id}/deny`, { method: "POST", body: { reason } });
+            showToast("Action denied.", "success");
             load();
-          } catch (e) { alert(e.message); }
-        },
-      };
+          } catch (e) {
+            showToast(e.message, "danger", "Failed");
+          }
+        });
+      });
     }
 
     load();

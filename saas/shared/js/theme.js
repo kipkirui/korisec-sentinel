@@ -37,7 +37,7 @@ export function applyTheme(root, theme) {
 export function themeToggleButton(label) {
   const btn = document.createElement("button");
   btn.type = "button";
-  btn.className = "btn-ghost";
+  btn.className = "btn btn-outline-secondary btn-sm ks-theme-toggle";
   btn.setAttribute("aria-label", label || "Switch theme");
   btn.innerHTML = `
     <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.75"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>

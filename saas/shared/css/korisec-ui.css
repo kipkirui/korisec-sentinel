@@ -1,0 +1,207 @@
+/* KoriSec + Bootstrap — token bridge, CRM surfaces, SOC chrome */
+
+:root,
+[data-bs-theme="light"] {
+  --bs-body-font-family: var(--ks-font);
+  --bs-font-monospace: var(--ks-font-mono);
+  --bs-body-bg: var(--ks-surface-2);
+  --bs-body-color: var(--ks-ink);
+  --bs-border-color: var(--ks-line);
+  --bs-primary: var(--ks-brand);
+  --bs-primary-rgb: 8, 145, 178;
+  --bs-link-color: var(--ks-brand);
+  --bs-link-hover-color: var(--ks-brand-hover);
+}
+
+[data-bs-theme="dark"] {
+  --bs-body-bg: var(--ks-surface-2);
+  --bs-body-color: var(--ks-ink);
+  --bs-border-color: var(--ks-line);
+  --bs-primary: var(--ks-brand);
+  --bs-primary-rgb: 34, 211, 238;
+  --bs-link-color: var(--ks-brand);
+  --bs-link-hover-color: var(--ks-brand-hover);
+}
+
+body {
+  font-family: var(--ks-font);
+  background: var(--ks-surface-2);
+  color: var(--ks-ink);
+}
+
+.card {
+  background: var(--ks-card);
+  border-color: var(--ks-line);
+  border-radius: var(--ks-radius);
+}
+
+.form-control,
+.form-select {
+  background: var(--ks-surface);
+  border-color: var(--ks-line);
+  color: var(--ks-ink);
+  border-radius: var(--ks-radius-sm);
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--ks-brand);
+  box-shadow: 0 0 0 0.2rem var(--ks-brand-dim);
+}
+
+.table {
+  --bs-table-bg: transparent;
+  --bs-table-color: var(--ks-ink);
+  --bs-table-border-color: var(--ks-line);
+}
+
+.dataTables_wrapper .dataTables_filter input {
+  border-radius: var(--ks-radius-sm);
+  border: 1px solid var(--ks-line);
+  background: var(--ks-surface);
+  color: var(--ks-ink);
+  padding: 0.35rem 0.65rem;
+}
+
+/* CRM metric cards */
+.ks-crm-stat {
+  position: relative;
+  overflow: hidden;
+  transition: transform var(--ks-transition), box-shadow var(--ks-transition);
+}
+
+.ks-crm-stat::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--ks-stat-accent, var(--ks-brand));
+  border-radius: 3px 0 0 3px;
+}
+
+.ks-crm-stat:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--ks-shadow-lg) !important;
+}
+
+.ks-crm-stat .ks-crm-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ks-muted);
+}
+
+.ks-crm-stat .card-body {
+  padding: 1.25rem 1.35rem 1.35rem;
+}
+
+.ks-crm-stat .ks-crm-value {
+  font-size: 2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  margin-top: 0.35rem;
+  letter-spacing: -0.02em;
+}
+
+.ks-crm-stat .ks-crm-hint {
+  font-size: 0.8rem;
+  color: var(--ks-muted-soft);
+  margin-top: 0.35rem;
+}
+
+.mono {
+  font-family: var(--ks-font-mono);
+  font-size: 0.88em;
+}
+
+/* Auth */
+.auth-stage {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(320px, 480px);
+}
+
+@media (max-width: 900px) {
+  .auth-stage {
+    grid-template-columns: 1fr;
+  }
+  .auth-brand {
+    display: none;
+  }
+}
+
+.auth-brand {
+  padding: clamp(2rem, 5vw, 3.5rem);
+  background: #0c1222;
+  color: #f1f5f9;
+}
+
+.auth-form-side {
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem clamp(1.25rem, 4vw, 2.5rem);
+  background: var(--ks-surface);
+}
+
+.auth-form-card {
+  width: min(100%, 420px);
+  margin: auto;
+}
+
+.auth-form-card h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-bottom: 0.35rem;
+}
+
+.auth-lede {
+  color: var(--ks-muted);
+  font-size: 0.95rem;
+  margin-bottom: 1.5rem;
+}
+
+label.error {
+  color: var(--ks-err);
+  font-size: 0.8rem;
+  margin-top: 0.25rem;
+  display: block;
+}
+
+.form-control.error {
+  border-color: var(--ks-err);
+}
+
+.pw-wrap {
+  position: relative;
+}
+
+.pw-wrap .form-control {
+  padding-right: 4.5rem;
+}
+
+.pw-toggle {
+  position: absolute;
+  right: 0.5rem;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--ks-muted);
+}
+
+.ks-theme-toggle .icon-moon {
+  display: none;
+}
+
+[data-bs-theme="dark"] .ks-theme-toggle .icon-sun {
+  display: none;
+}
+
+[data-bs-theme="dark"] .ks-theme-toggle .icon-moon {
+  display: inline;
+}

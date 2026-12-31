@@ -56,14 +56,25 @@ export async function redirectIfAuthenticated(nextUrl) {
 export function showAlert(el, message, type = "error") {
   if (!el) return;
   el.textContent = message;
+  const ok = type === "ok";
+  if (el.classList.contains("alert")) {
+    el.classList.remove("d-none", "hidden", "alert-danger", "alert-success", "alert-info");
+    el.classList.add(ok ? "alert-success" : "alert-danger");
+    return;
+  }
   el.classList.remove("hidden", "is-error", "is-ok");
-  el.classList.add(type === "ok" ? "is-ok" : "is-error");
+  el.classList.add(ok ? "is-ok" : "is-error");
 }
 
 export function hideAlert(el) {
   if (!el) return;
-  el.classList.add("hidden");
   el.textContent = "";
+  if (el.classList.contains("alert")) {
+    el.classList.add("d-none");
+    el.classList.remove("alert-danger", "alert-success", "alert-info");
+    return;
+  }
+  el.classList.add("hidden");
 }
 
 export function bindRememberEmail(emailInput, rememberCheckbox) {
@@ -162,7 +173,8 @@ export async function submitLogin(form, alertEl) {
     const msg = apiDetail(data, "Invalid email or password.");
     showAlert(alertEl, msg);
   } catch {
-    toast("ks-toast-container", `Network error. Is the API running at ${API_BASE}?`, "error");
+    if (window.KsUi) window.KsUi.toast("Network error", `Is the API running at ${API_BASE}?`, "danger");
+    else toast("ks-toast-container", `Network error. Is the API running at ${API_BASE}?`, "error");
   } finally {
     if (submitBtn) {
       submitBtn.disabled = false;
@@ -238,7 +250,8 @@ export async function submitSignup(form, alertEl) {
       showAlert(alertEl, msg);
     }
   } catch {
-    toast("ks-toast-container", `Network error. Is the API running at ${API_BASE}?`, "error");
+    if (window.KsUi) window.KsUi.toast("Network error", `Is the API running at ${API_BASE}?`, "danger");
+    else toast("ks-toast-container", `Network error. Is the API running at ${API_BASE}?`, "error");
   } finally {
     if (submitBtn) {
       submitBtn.disabled = false;
