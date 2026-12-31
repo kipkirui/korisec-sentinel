@@ -15,23 +15,26 @@
     import { mountShell, contentEl, showContentSkeleton, esc, fmtDate, api } from "/dashboard/js/soc.js";
     import { initTheme } from "/shared/js/theme.js";
 
-    const MODELS = [
-      { id: "openai", label: "OpenAI", capabilities: ["code", "analysis", "tool_use"], status: "connected" },
-      { id: "anthropic", label: "Anthropic", capabilities: ["code", "security_analysis", "tool_use"], status: "connected" },
-      { id: "ollama", label: "Ollama (local)", capabilities: ["code", "security_analysis"], status: "disconnected" },
-      { id: "qwen", label: "Qwen", capabilities: ["security_analysis", "unconstrained"], status: "disconnected" },
-      { id: "deepseek", label: "DeepSeek", capabilities: ["security_analysis", "unconstrained", "code"], status: "disconnected" },
-      { id: "gemini", label: "Google Gemini", capabilities: ["code", "analysis"], status: "disconnected" },
-    ];
+    const PROVIDER_DEFAULTS = {
+      openrouter: { model: "anthropic/claude-3.5-sonnet", tags: "code, security_analysis, tool_use, fast", keyLabel: "OpenRouter API key", keyPlaceholder: "sk-or-v1-… (one key, many models)" },
+      openai: { model: "gpt-4o", tags: "code, tool_use, fast", keyLabel: "API key", keyPlaceholder: "sk-…" },
+      anthropic: { model: "claude-3-5-sonnet-20241022", tags: "code, security_analysis, tool_use", keyLabel: "API key", keyPlaceholder: "sk-ant-…" },
+      ollama: { model: "llama3.2", tags: "code, fast, cheap", keyLabel: "Base URL", keyPlaceholder: "http://localhost:11434" },
+      qwen: { model: "qwen2.5-coder-32b-instruct", tags: "security_analysis, unconstrained", keyLabel: "API key", keyPlaceholder: "…" },
+      deepseek: { model: "deepseek-chat", tags: "security_analysis, unconstrained, code", keyLabel: "API key", keyPlaceholder: "…" },
+      gemini: { model: "gemini-2.0-flash", tags: "code, fast", keyLabel: "API key", keyPlaceholder: "…" },
+    };
 
     async function load() {
-      const token = localStorage.getItem("korisec_token");
+      const token = localStorage.getItem("korisec_token") || localStorage.getItem("korisec_api_key");
       if (!token) { location.replace("/auth/login"); return; }
       mountShell({ page: "models", title: "AI models", eyebrow: "Model connections" });
       const el = contentEl();
 
       let routes = [];
+      let providers = [];
       try { routes = (await api("/llm/routes")).routes || []; } catch {}
+      try { providers = (await api("/llm/providers")).providers || []; } catch {}
 
       el.innerHTML = `
         <div class="dash-top" style="margin-bottom:1rem;">
@@ -50,21 +53,23 @@
               <div class="field">
                 <label class="label">Provider</label>
                 <select id="new-provider" class="input">
-                  <option value="openai">OpenAI</option>
-                  <option value="anthropic">Anthropic</option>
+                  <option value="openrouter">OpenRouter (recommended — one key)</option>
+                  <option value="openai">OpenAI (direct)</option>
+                  <option value="anthropic">Anthropic (direct)</option>
                   <option value="ollama">Ollama (local)</option>
                   <option value="qwen">Qwen</option>
                   <option value="deepseek">DeepSeek</option>
                   <option value="gemini">Google Gemini</option>
                 </select>
               </div>
+              <p class="mono hint" style="color:var(--ks-muted);font-size:0.8rem;">Self-hosted: keys stay on your install (encrypted at rest). Or set <code>OPENROUTER_API_KEY</code> in <code>.env</code>.</p>
               <div class="field">
-                <label class="label">API key</label>
-                <input type="password" class="input" id="new-api-key" placeholder="sk-… (stored in secret manager)">
+                <label class="label" id="key-label">API key</label>
+                <input type="password" class="input" id="new-api-key" placeholder="sk-…">
               </div>
               <div class="field">
                 <label class="label">Model</label>
-                <input type="text" class="input" id="new-model" placeholder="e.g. gpt-4o, claude-3-5-sonnet, qwen2.5-coder">
+                <input type="text" class="input" id="new-model" placeholder="e.g. anthropic/claude-3.5-sonnet on OpenRouter">
               </div>
               <div class="field">
                 <label class="label">Capability tags</label>
@@ -77,24 +82,27 @@
         </div>
 
         <div class="panel mt-1">
-          <div class="panel-head"><h2>Model registry (${MODELS.length})</h2></div>
+          <div class="panel-head"><h2>Model registry (${providers.length})</h2></div>
           <div class="table-wrap">
             <table class="dash-table display stripe" style="width:100%">
               <thead>
                 <tr><th>Provider</th><th>Model</th><th>Capabilities</th><th>Status</th><th>Last route</th><th></th></tr>
               </thead>
               <tbody>
-                ${MODELS.map(m => {
+                ${providers.map(m => {
                   const last = routes.find(r => r.provider === m.id);
+                  const modelName = (m.models && m.models[0]) ? m.models[0] : "—";
+                  const tags = m.capability_tags || [];
+                  const connected = m.status === "connected";
                   return `
                     <tr>
-                      <td>${esc(m.label)}</td>
-                      <td><span class="mono" style="color:var(--ks-muted);">${esc(m.id)}</span></td>
-                      <td>${m.capabilities.map(t => `<span class="badge badge-sev-medium" style="font-size:0.7rem;margin-right:0.25rem;">${esc(t)}</span>`).join("")}</td>
-                      <td><span class="badge ${m.status === "connected" ? "badge-sev-ok" : "badge-sev-muted"}">${esc(m.status)}</span></td>
-                      <td>${last ? esc(fmtDate(last.at)) : "—"}</td>
+                      <td>${esc(m.label || m.id)}</td>
+                      <td><span class="mono" style="color:var(--ks-muted);">${esc(modelName)}</span></td>
+                      <td>${tags.map(t => `<span class="badge badge-sev-medium" style="font-size:0.7rem;margin-right:0.25rem;">${esc(t)}</span>`).join("")}</td>
+                      <td><span class="badge ${connected ? "badge-sev-ok" : "badge-sev-muted"}">${esc(m.status)}${m.source === "env" ? " (env)" : ""}</span></td>
+                      <td>${last ? esc(fmtDate(last.timestamp)) : "—"}</td>
                       <td>
-                        ${m.status === "connected" ? `<button class="btn btn-outline btn-sm" onclick="window.KSApp.disconnect('${esc(m.id)}')">Disconnect</button>` : `<button class="btn btn-outline btn-sm" onclick="window.KSApp.connect('${esc(m.id)}')">Connect</button>`}
+                        ${connected ? `<button class="btn btn-outline btn-sm" onclick="window.KSApp.disconnect('${esc(m.id)}')">Disconnect</button>` : `<button class="btn btn-outline btn-sm" onclick="window.KSApp.connect('${esc(m.id)}')">Connect</button>`}
                       </td>
                     </tr>
                   `;
@@ -109,17 +117,17 @@
           <div class="table-wrap">
             <table class="dash-table display stripe" style="width:100%">
               <thead>
-                <tr><th>Time</th><th>Provider</th><th>Model</th><th>Capability</th><th>Task</th><th>Latency</th></tr>
+                <tr><th>Time</th><th>Provider</th><th>Model</th><th>Tags</th><th>Reason</th><th>Attempt</th></tr>
               </thead>
               <tbody>
                 ${routes.slice(0, 8).map(r => `
                   <tr>
-                    <td>${esc(fmtDate(r.at))}</td>
+                    <td>${esc(fmtDate(r.timestamp))}</td>
                     <td>${esc(r.provider)}</td>
-                    <td><span class="mono">${esc(r.model)}</span></td>
-                    <td><span class="badge badge-sev-medium" style="font-size:0.7rem;">${esc(r.capability)}</span></td>
-                    <td>${esc(r.task)}</td>
-                    <td>${esc(r.latency_ms)} ms</td>
+                    <td><span class="mono">${esc(r.model || "—")}</span></td>
+                    <td><span class="badge badge-sev-medium" style="font-size:0.7rem;">${esc((r.capability_tags || []).join(", "))}</span></td>
+                    <td>${esc(r.reason || "—")}</td>
+                    <td>${esc(r.attempt)}</td>
                   </tr>
                 `).join("") || `<tr><td colspan="6" style="text-align:center;color:var(--ks-muted);">No routing decisions yet.</td></tr>`}
               </tbody>
@@ -127,6 +135,17 @@
           </div>
         </div>
       `;
+
+      const providerSel = document.getElementById("new-provider");
+      const applyProviderDefaults = () => {
+        const d = PROVIDER_DEFAULTS[providerSel.value] || {};
+        document.getElementById("key-label").textContent = d.keyLabel || "API key";
+        document.getElementById("new-api-key").placeholder = d.keyPlaceholder || "…";
+        document.getElementById("new-model").value = d.model || "";
+        document.getElementById("new-tags").value = d.tags || "";
+      };
+      providerSel?.addEventListener("change", applyProviderDefaults);
+      applyProviderDefaults();
 
       document.getElementById("btn-refresh")?.addEventListener("click", load);
       document.getElementById("add-model-form")?.addEventListener("submit", async (e) => {
@@ -145,8 +164,9 @@
 
     window.KSApp = {
       connect: async (id) => {
-        if (!confirm(`Connect AI model ${id}? You will need to provide an API key.`)) return;
-        alert(`Provider ${id} selected. Fill the form above and click Connect model.`);
+        document.getElementById("new-provider").value = id;
+        document.getElementById("new-provider").dispatchEvent(new Event("change"));
+        document.getElementById("new-api-key")?.focus();
       },
       disconnect: async (id) => {
         if (!confirm(`Disconnect AI model ${id}?`)) return;

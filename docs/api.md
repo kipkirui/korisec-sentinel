@@ -61,6 +61,9 @@ Requires `automation` scope API key. Every event is validated against
 | POST | `/agents/register` | Register an agent |
 | POST | `/agents/kill-switch` | Freeze autonomous actions (admin) |
 | DELETE | `/agents/kill-switch` | Resume (admin) |
+| GET | `/llm/providers` | Configured LLM providers (keys redacted) |
+| POST | `/llm/providers` | Connect provider (admin; encrypted at rest) |
+| DELETE | `/llm/providers/{id}` | Disconnect API-stored provider |
 | GET | `/llm/routes` | Last N routing decisions |
 
 ## Code defense (Phase 2+, §20.8)

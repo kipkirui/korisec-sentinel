@@ -9,6 +9,7 @@ Commands:
   fight-mode <on|off> [duration] [reason]   Toggle Fight Mode
   kill-switch <on|off>   Emergency freeze/resume autonomous actions
   policy             Show effective policy + autonomy rules
+  bootstrap          Generate self-hosted secrets (operator key, JWT secret, router key)
 
 Authentication: Bearer API key from KORISEC_API_KEY env var.
 API base: KORISEC_API_BASE env var (default http://localhost:8080).
@@ -135,6 +136,24 @@ class KoriSecCLI:
         print(f"Kill switch: {'activated' if enable else 'resumed'} ({result.get('status')})")
         return 0
 
+    def cmd_bootstrap(self, args: argparse.Namespace) -> int:
+        import sys
+        from pathlib import Path
+
+        repo = Path(__file__).resolve().parents[2]
+        if str(repo) not in sys.path:
+            sys.path.insert(0, str(repo))
+        from pkg.auth.bootstrap import bootstrap_secrets_dir
+
+        secrets_dir = Path(args.secrets_dir)
+        written = bootstrap_secrets_dir(secrets_dir, overwrite=args.overwrite)
+        print(f"Wrote secrets to {secrets_dir}")
+        for name in ("korisec_api_key", "korisec_jwt_secret", "llm_router_master_key"):
+            val = written.get(name, "")
+            print(f"  {name}: {val[:14]}…" if len(val) > 18 else f"  {name}: {val}")
+        print("No Cloud account required. Point compose at .secrets/*_FILE paths.")
+        return 0
+
     def cmd_policy(self, _args: argparse.Namespace) -> int:
         data = self._get("/policy")
         print("Policy rules:")
@@ -178,6 +197,14 @@ def _build_parser() -> argparse.ArgumentParser:
     p_ks.add_argument("state", choices=["on", "off"])
 
     sub.add_parser("policy", help="Show effective policy + autonomy rules")
+
+    p_boot = sub.add_parser("bootstrap", help="Generate self-hosted secret files locally")
+    p_boot.add_argument(
+        "--secrets-dir",
+        default="deploy/docker-compose/.secrets",
+        help="Output directory for secret files",
+    )
+    p_boot.add_argument("--overwrite", action="store_true", help="Replace existing files")
     return parser
 
 

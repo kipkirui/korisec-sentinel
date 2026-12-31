@@ -57,7 +57,7 @@
               <ol class="mb-3 ps-3 text-secondary small">
                 <li class="mb-1"><a href="/auth/signup">Create an account</a> on KoriSec Cloud.</li>
                 <li class="mb-1">Connect GitHub, GitLab, or Gitea and select repos to protect.</li>
-                <li class="mb-1">Add an LLM provider key (OpenAI, Anthropic, or Ollama).</li>
+                <li class="mb-1">Add <strong>OpenRouter</strong> (one key) or direct provider keys (OpenAI, Anthropic, Ollama, …).</li>
                 <li class="mb-1">Open the <a href="/dashboard/">SOC dashboard</a> for campaigns and approvals.</li>
               </ol>
               <div class="doc-actions">
@@ -71,7 +71,9 @@
               <p>See the <a href="/deploy/">deploy guide</a> for Docker Compose, environment variables, and air-gapped mode.</p>
               <pre class="code-block mono mb-3">cd deploy/docker-compose
 cp .env.example .env
+python ../../tools/bootstrap_secrets.py
 docker compose up -d</pre>
+              <p class="small text-secondary mb-0">Credentials are generated on your machine — no Cloud signup required.</p>
               <div class="doc-actions">
                 <a class="btn btn-lp-secondary btn-sm" href="/deploy/">Deploy guide →</a>
               </div>
@@ -80,7 +82,7 @@ docker compose up -d</pre>
           <div class="col-md-6 col-lg-4" id="models">
             <article class="content-panel doc-card h-100">
               <h2>Connect models</h2>
-              <p>Configure providers in <code>korisec.yaml</code>. The router uses capability tags (<code>code</code>, <code>security_analysis</code>, <code>unconstrained</code>) with failover.</p>
+              <p>Use <strong>OpenRouter</strong> for a single API key, or direct vendors in <code>korisec.yaml</code> / the dashboard. Failover: gateway → western → chinese → local capability tags (<code>code</code>, <code>security_analysis</code>, <code>unconstrained</code>).</p>
             </article>
           </div>
           <div class="col-md-6 col-lg-4" id="fight-mode">

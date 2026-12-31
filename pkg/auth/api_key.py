@@ -11,6 +11,8 @@ import os
 import secrets
 from typing import Optional
 
+from pkg.auth.env_secrets import read_secret
+
 
 class APIKey:
     """A single scoped API key."""
@@ -38,7 +40,7 @@ class APIKeyStore:
 
     def _load_from_env(self) -> None:
         # Primary operator key (full scope).
-        primary = os.getenv("KORISEC_API_KEY")
+        primary = read_secret("KORISEC_API_KEY")
         if primary:
             self._keys[primary] = APIKey(primary, ["*"], "operator")
 

@@ -2,7 +2,8 @@
 # See project_plan.md §19.3 "Runtime processes (Docker Compose v1)"
 #
 #   cd deploy/docker-compose
-#   cp .env.example .env   # then fill in secrets
+#   cp .env.example .env
+#   python ../../tools/bootstrap_secrets.py
 #   docker compose up -d
 #
 # App service images are placeholders until Phase 0 Dockerfiles land in
@@ -52,8 +53,8 @@ services:
   ###########################################################################
   control-plane:
     build:
-      context: ../../services/control-plane
-      dockerfile: Dockerfile
+      context: ../..
+      dockerfile: services/control-plane/Dockerfile
     container_name: korisec-control-plane
     depends_on:
       postgres:
@@ -63,8 +64,16 @@ services:
     environment:
       KORISEC_DB_DSN: "postgres://korisec:${KORISEC_POSTGRES_PASSWORD}@postgres:5432/korisec?sslmode=disable"
       KORISEC_REDIS_URL: redis://redis:6379/0
+      KORISEC_PROFILE: ${KORISEC_PROFILE:-compose}
+      KORISEC_ENFORCE_SECRETS: ${KORISEC_ENFORCE_SECRETS:-true}
+      KORISEC_DATA_DIR: /var/korisec
       KORISEC_API_KEY_FILE: /run/secrets/korisec_api_key
+      KORISEC_JWT_SECRET_FILE: /run/secrets/korisec_jwt_secret
+      LLM_ROUTER_MASTER_KEY_FILE: /run/secrets/llm_router_master_key
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       KORISEC_POLICY_DIR: /etc/korisec/policy
+    volumes:
+      - korisec_data:/var/korisec
     networks:
       - korisec
     ports:
@@ -72,6 +81,8 @@ services:
     secrets:
       - korisec_postgres_password
       - korisec_api_key
+      - korisec_jwt_secret
+      - llm_router_master_key
 
   ingest:
     build:
@@ -155,11 +166,14 @@ networks:
 volumes:
   pgdata:
   redisdata:
+  korisec_data:
 
 secrets:
   korisec_postgres_password:
     file: .secrets/korisec_postgres_password
   korisec_api_key:
     file: .secrets/korisec_api_key
+  korisec_jwt_secret:
+    file: .secrets/korisec_jwt_secret
   llm_router_master_key:
     file: .secrets/llm_router_master_key

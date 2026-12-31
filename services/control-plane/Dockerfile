@@ -1,22 +1,21 @@
-# KoriSec control plane service (Docker build context)
+# KoriSec control plane (monorepo build: pkg + service)
 FROM python:3.11-slim
 
 WORKDIR /app
 
-# System deps for any native wheels (kept minimal)
 RUN apt-get update && apt-get install -y --no-install-recommends \
         gcc \
         libpq-dev \
     && rm -rf /var/lib/apt/lists/*
 
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY services/control-plane/requirements.txt /app/services/control-plane/requirements.txt
+RUN pip install --no-cache-dir -r /app/services/control-plane/requirements.txt
 
-# Make the repo-level `pkg` package importable from this service.
-ENV PYTHONPATH=/app:/app/../..
+COPY pkg /app/pkg
+COPY services/control-plane /app/services/control-plane
 
-COPY . .
+ENV PYTHONPATH=/app
+WORKDIR /app/services/control-plane
 
-# Run from the service directory; the app import path is `main:app`.
 EXPOSE 8080
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8080"]

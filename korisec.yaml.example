@@ -40,8 +40,9 @@ integrations:
 # ---------------------------------------------------------------------------
 llm:
   router: custom               # custom | litellm
-  preferred: western           # western | chinese | local
+  preferred: gateway           # gateway (OpenRouter) | western | chinese | local
   failover:
+    - western
     - chinese
     - local
   capability_tags:
@@ -52,6 +53,8 @@ llm:
     - fast
     - cheap
   providers:
+    gateway:
+      - openrouter              # one OPENROUTER_API_KEY — many models + fallbacks
     western:
       - openai
       - anthropic

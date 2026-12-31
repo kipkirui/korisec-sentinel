@@ -171,24 +171,3 @@ async def clear_fight_mode(
     return await get_fight_mode()
 
 
-@router.get("/llm/routes")
-async def llm_routes(limit: int = 10):
-    """Last N LLM routing decisions (redacted prompts optional)."""
-    from pkg.llm import LLMRouter
-
-    router = LLMRouter()
-    decisions = router.last_decisions(n=limit)
-    return {
-        "routes": [
-            {
-                "provider": d.provider,
-                "category": d.category,
-                "model": d.model,
-                "capability_tags": d.capability_tags,
-                "reason": d.reason,
-                "attempt": d.attempt,
-                "timestamp": d.timestamp,
-            }
-            for d in decisions
-        ]
-    }

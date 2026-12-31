@@ -1,6 +1,7 @@
-"""SaaS auth routes — standard email/password login (§20 auth).
+"""Local dashboard auth — email/password on your control plane (§20 auth).
 
-Issues JWT bearer tokens for the SOC dashboard.
+Self-hosted: users sign up on your instance; JWTs are signed with your KORISEC_JWT_SECRET.
+Cloud uses the same routes against the managed control plane.
 """
 from __future__ import annotations
 

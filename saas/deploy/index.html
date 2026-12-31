@@ -64,7 +64,8 @@
                 <pre class="code-block mono">git clone https://github.com/KoriSec/v2.git
 cd v2/deploy/docker-compose
 cp .env.example .env
-# Edit .env: Postgres password, API keys, LLM provider keys
+python ../../tools/bootstrap_secrets.py
+# Optional: OPENROUTER_API_KEY in .env (one key for many models)
 docker compose up -d</pre>
                 <p>Services: Postgres, Redis, control plane (<code>:8080</code>), ingest, agent workers, UI, optional honeypot. See <code>project_plan.md</code> §19.3 for the container map.</p>
 

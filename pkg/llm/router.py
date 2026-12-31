@@ -22,6 +22,7 @@ from typing import Any, Optional
 
 
 class ProviderCategory(str, Enum):
+    GATEWAY = "gateway"
     WESTERN = "western"
     CHINESE = "chinese"
     LOCAL = "local"
@@ -53,13 +54,15 @@ ALL_TAGS = {
 
 # §12.1 example provider map (user-configurable in korisec.yaml)
 DEFAULT_PROVIDERS: dict[ProviderCategory, list[str]] = {
+    ProviderCategory.GATEWAY: ["openrouter"],
     ProviderCategory.WESTERN: ["openai", "anthropic", "gemini"],
     ProviderCategory.CHINESE: ["qwen", "deepseek", "glm", "yi"],
     ProviderCategory.LOCAL: ["ollama", "vllm", "llama.cpp"],
 }
 
-# Default failover chain (§12.1)
+# Default failover chain (§12.1) — gateway first when configured (OpenRouter).
 DEFAULT_FAILOVER: list[ProviderCategory] = [
+    ProviderCategory.GATEWAY,
     ProviderCategory.WESTERN,
     ProviderCategory.CHINESE,
     ProviderCategory.LOCAL,
@@ -72,6 +75,7 @@ def _default_tags(category: ProviderCategory) -> set[str]:
     Operators override these in ``korisec.yaml`` per deployed model.
     """
     return {
+        ProviderCategory.GATEWAY: {TAG_CODE, TAG_SECURITY_ANALYSIS, TAG_TOOL_USE, TAG_FAST, TAG_CHEAP},
         ProviderCategory.WESTERN: {TAG_CODE, TAG_SECURITY_ANALYSIS, TAG_TOOL_USE, TAG_FAST, TAG_CHEAP},
         ProviderCategory.CHINESE: {TAG_CODE, TAG_SECURITY_ANALYSIS, TAG_UNCONSTRAINED, TAG_TOOL_USE},
         ProviderCategory.LOCAL: {TAG_CODE, TAG_FAST, TAG_CHEAP},
@@ -164,7 +168,7 @@ class LLMRouter:
     ) -> RoutingDecision:
         """Pick the best provider for a task requiring ``tags``.
 
-        Walks the failover chain starting at ``preferred`` (or WESTERN),
+        Walks the failover chain starting at ``preferred`` (or GATEWAY),
         returning the first healthy provider that supports all tags.
         Raises ``RoutingError`` if no usable provider matches.
 
@@ -207,7 +211,7 @@ class LLMRouter:
 
     def _failover_order(self, preferred: Optional[ProviderCategory]) -> list[ProviderCategory]:
         if preferred is None:
-            preferred = ProviderCategory.WESTERN
+            preferred = ProviderCategory.GATEWAY
         if preferred not in self._failover:
             return [preferred, *self._failover]
         idx = self._failover.index(preferred)

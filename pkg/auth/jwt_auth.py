@@ -1,5 +1,6 @@
-"""JWT-based SaaS user authentication (standard email/password login).
+"""JWT authentication for local dashboard users (self-hosted or Cloud).
 
+Users are created on *your* control plane via signup/login — not on a central SaaS registry.
 Phase 0: in-memory user store with PBKDF2 password hashing.
 Phase 1: Postgres-backed users table with email verification, OAuth, etc.
 """
@@ -14,12 +15,40 @@ from typing import Optional
 
 import jwt
 
-JWT_SECRET = os.getenv("KORISEC_JWT_SECRET", "dev-jwt-secret-change-in-prod")
+from pkg.auth.env_secrets import read_secret
+
+_JWT_DEFAULT = "dev-jwt-secret-change-in-prod"
+JWT_SECRET = read_secret("KORISEC_JWT_SECRET", default=_JWT_DEFAULT) or _JWT_DEFAULT
 JWT_ALGORITHM = "HS256"
 JWT_EXPIRY_SECONDS = 86400  # 24 hours
 
 # In-memory user store (Phase 0).
 _users: dict[str, dict] = {}
+_bootstrap_attempted = False
+
+
+def _maybe_bootstrap_admin() -> None:
+    global _bootstrap_attempted
+    if _bootstrap_attempted:
+        return
+    _bootstrap_attempted = True
+    email = read_secret("KORISEC_BOOTSTRAP_ADMIN_EMAIL")
+    password = read_secret("KORISEC_BOOTSTRAP_ADMIN_PASSWORD")
+    if not email or not password:
+        return
+    email = email.strip().lower()
+    if email in _users:
+        return
+    try:
+        create_user(email, password)
+    except ValueError:
+        pass
+
+
+def reload_jwt_secret() -> None:
+    """Reload signing secret after environment / file mounts (startup)."""
+    global JWT_SECRET
+    JWT_SECRET = read_secret("KORISEC_JWT_SECRET", default=_JWT_DEFAULT) or _JWT_DEFAULT
 
 
 def _hash_password(password: str) -> str:
@@ -52,6 +81,7 @@ def create_user(email: str, password: str) -> dict:
 
 
 def authenticate(email: str, password: str) -> Optional[dict]:
+    _maybe_bootstrap_admin()
     email = email.strip().lower()
     user = _users.get(email)
     if user is None:

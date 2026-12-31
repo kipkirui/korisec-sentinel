@@ -8,7 +8,7 @@ Open-source, self-hosted multi-agent system that continuously monitors, analyzes
 
 KoriSec combines an always-on sensing layer, analysis/correlation agents, a policy-driven orchestration layer ("Fight Mode"), action agents that can block, deceive, patch, and deploy, and a continuous improvement/red-teaming loop — all self-hosted, with no vendor telemetry by default.
 
-**Core model:** connect AI models (OpenAI, Anthropic, Ollama, Qwen, DeepSeek, Gemini…) to your repositories (GitHub, GitLab, Gitea). Agents read your code during active attacks, find the vulnerability being probed, draft patches with tests, and deploy — detect → analyze → code fix → deploy in one loop.
+**Core model:** connect AI models (OpenRouter gateway, or direct OpenAI/Anthropic/Ollama/Qwen/DeepSeek/Gemini…) to your repositories (GitHub, GitLab, Gitea). Agents read your code during active attacks, find the vulnerability being probed, draft patches with tests, and deploy — detect → analyze → code fix → deploy in one loop.
 
 ## Deployment: hosted cloud or open-source self-hosted
 
@@ -44,11 +44,12 @@ korisec/
 
 ## Quick start (Phase 0–1, Docker Compose)
 
-**Self-hosted:**
+**Self-hosted** (no Cloud account; secrets generated locally):
 ```bash
 cd deploy/docker-compose
 cp .env.example .env
-# edit .env with your secrets and LLM provider keys
+python ../../tools/bootstrap_secrets.py   # operator key + JWT secret + LLM router key
+# optional: set OPENROUTER_API_KEY in .env (one key, many models)
 docker compose up -d
 ```
 

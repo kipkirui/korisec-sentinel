@@ -14,7 +14,13 @@ from __future__ import annotations
 import os
 from typing import Optional
 
+from pathlib import Path
+
 from pkg.auth.api_key import APIKeyStore
+from pkg.auth.install import validate_install_secrets
+from pkg.auth.jwt_auth import _maybe_bootstrap_admin, reload_jwt_secret
+from pkg.llm import LLMRouter
+from pkg.llm.provider_store import LLMProviderStore
 from pkg.audit.writer import AuditWriter, MemoryAuditWriter
 from pkg.audit.postgres import PostgresAuditWriter
 from pkg.core.bus import EventPublisher
@@ -25,10 +31,12 @@ _bus: Optional[EventPublisher] = None
 _store: Optional[CampaignStore] = None
 _auth: Optional[APIKeyStore] = None
 _audit: Optional[AuditWriter] = None
+_llm_store: Optional[LLMProviderStore] = None
+_llm_router: Optional[LLMRouter] = None
 
 
 async def bootstrap() -> None:
-    global _bus, _store, _auth, _audit
+    global _bus, _store, _auth, _audit, _llm_store, _llm_router
 
     # Event bus: Redis if reachable, else in-memory.
     redis_url = os.getenv("KORISEC_REDIS_URL", "redis://localhost:6379/0")
@@ -47,18 +55,29 @@ async def bootstrap() -> None:
         _store = MemoryStore()
         _audit = MemoryAuditWriter()
 
+    reload_jwt_secret()
+    validate_install_secrets()
+
     # Auth: bearer API keys from env (§13.6, §20 auth).
     _auth = APIKeyStore.from_env()
+    _maybe_bootstrap_admin()
+
+    data_dir = Path(os.getenv("KORISEC_DATA_DIR", os.getcwd()))
+    _llm_store = LLMProviderStore(path=data_dir / "llm_providers.json")
+    providers = _llm_store.build_router_providers()
+    _llm_router = LLMRouter(providers=providers if providers else None)
 
 
 async def teardown() -> None:
-    global _bus, _store, _auth, _audit
+    global _bus, _store, _auth, _audit, _llm_store, _llm_router
     if _bus is not None:
         _bus.close()
     _bus = None
     _store = None
     _auth = None
     _audit = None
+    _llm_store = None
+    _llm_router = None
 
 
 def get_bus() -> EventPublisher:
@@ -79,3 +98,20 @@ def get_auth() -> APIKeyStore:
 def get_audit() -> AuditWriter:
     assert _audit is not None, "audit writer not initialised"
     return _audit
+
+
+def get_llm_store() -> LLMProviderStore:
+    assert _llm_store is not None, "llm store not initialised"
+    return _llm_store
+
+
+def get_llm_router() -> LLMRouter:
+    assert _llm_router is not None, "llm router not initialised"
+    return _llm_router
+
+
+def refresh_llm_router() -> None:
+    global _llm_router
+    assert _llm_store is not None
+    providers = _llm_store.build_router_providers()
+    _llm_router = LLMRouter(providers=providers if providers else None)
