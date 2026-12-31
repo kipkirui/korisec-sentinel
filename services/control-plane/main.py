@@ -29,7 +29,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="KoriSec Control Plane",
-    version="0.1.0",
+    version="0.1.1",
     description="Defense Agentic Swarm control plane (§20 API surface)",
     lifespan=lifespan,
 )

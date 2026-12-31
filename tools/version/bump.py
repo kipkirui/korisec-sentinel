@@ -36,6 +36,8 @@ INGEST_MAIN = REPO / "services" / "ingest" / "main.py"
 CHART_YAML = REPO / "deploy" / "helm" / "korisec" / "Chart.yaml"
 VALUES_YAML = REPO / "deploy" / "helm" / "korisec" / "values.yaml"
 CLI_PYPROJECT = REPO / "tools" / "korisec-cli" / "pyproject.toml"
+SAAS_VERSION_JS = REPO / "saas" / "shared" / "js" / "version.js"
+SAAS_DASHBOARD = REPO / "saas" / "dashboard"
 
 SEMVER_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$")
 
@@ -76,11 +78,38 @@ def set_version(new: str) -> None:
     replace_in_file(CORE_INIT, r'__version__ = "[^"]+"', f'__version__ = "{new}"')
     replace_in_file(CP_MAIN, r'version="[^"]+"', f'version="{new}"')
     replace_in_file(INGEST_MAIN, r'version="[^"]+"', f'version="{new}"')
-    replace_in_file(CHART_YAML, r"^version: .*$", f"version: {new}")
-    replace_in_file(CHART_YAML, r'^appVersion: ".*"$', f'appVersion: "{new}"')
+    replace_in_file(CHART_YAML, r"(?m)^version: \S+", f"version: {new}")
+    replace_in_file(CHART_YAML, r'(?m)^appVersion: "\S+"', f'appVersion: "{new}"')
     replace_in_file(CLI_PYPROJECT, r'^version = "[^"]+"', f'version = "{new}"')
     # values.yaml: global + all per-component imageTag lines
     replace_in_file(VALUES_YAML, r'^  imageTag: "[^"]+"$', f'  imageTag: "{new}"', count=0)
+
+    SAAS_VERSION_JS.parent.mkdir(parents=True, exist_ok=True)
+    SAAS_VERSION_JS.write_text(
+        "/** Synced by tools/version/bump.py from repo VERSION — do not edit by hand. */\n"
+        f'export const KORISEC_VERSION = "{new}";\n'
+    )
+    if SAAS_DASHBOARD.is_dir():
+        for html in SAAS_DASHBOARD.glob("*.html"):
+            text = html.read_text()
+            new_text = text
+            new_text = re.sub(
+                r'href="/shared/css/design-tokens\.css(?:\?v=[^"]+)?"',
+                f'href="/shared/css/design-tokens.css?v={new}"',
+                new_text,
+            )
+            new_text = re.sub(
+                r'href="/shared/css/korisec-ui\.css(?:\?v=[^"]+)?"',
+                f'href="/shared/css/korisec-ui.css?v={new}"',
+                new_text,
+            )
+            new_text = re.sub(
+                r'href="/dashboard/css/dash\.css(?:\?v=[^"]+)?"',
+                f'href="/dashboard/css/dash.css?v={new}"',
+                new_text,
+            )
+            if new_text != text:
+                html.write_text(new_text)
 
 
 def main(argv: list[str]) -> int:

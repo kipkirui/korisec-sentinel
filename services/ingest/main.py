@@ -12,7 +12,7 @@ import os
 import httpx
 from fastapi import FastAPI, Request, HTTPException, status
 
-app = FastAPI(title="KoriSec Ingest", version="0.1.0")
+app = FastAPI(title="KoriSec Ingest", version="0.1.1")
 
 CONTROL_PLANE = os.getenv("KORISEC_API_BASE", "http://control-plane:8080").rstrip("/")
 

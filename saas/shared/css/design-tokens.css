@@ -19,9 +19,9 @@
   --ks-line: #1e293b;
   --ks-line-soft: rgba(248, 250, 252, 0.06);
   --ks-surface: #0f172a;
-  --ks-surface-2: #111827;
-  --ks-card: #111827;
-  --ks-card-hover: #1f2937;
+  --ks-surface-2: #0b1220;
+  --ks-card: #1e293b;
+  --ks-card-hover: #334155;
   --ks-overlay: rgba(15, 23, 42, 0.6);
   --ks-glass: rgba(255, 255, 255, 0.03);
   --ks-glass-border: rgba(255, 255, 255, 0.08);
@@ -42,7 +42,8 @@
   --ks-transition: 0.2s ease;
 }
 
-[data-theme="light"] {
+[data-theme="light"],
+[data-bs-theme="light"] {
   --ks-ink: #0f172a;
   --ks-ink-inv: #ffffff;
   --ks-muted: #64748b;

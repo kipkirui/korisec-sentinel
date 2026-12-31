@@ -4,7 +4,7 @@ Owns data model validation, identifiers, and the shared event types used by
 every agent and service. See project_plan.md §19.2 and Appendix A.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 from .bus import Event, EventPublisher  # noqa: F401
 from .identifiers import now_iso, new_correlation_id, new_uuid  # noqa: F401

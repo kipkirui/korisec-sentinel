@@ -4,6 +4,7 @@
 
 import { apiDetail } from "/shared/js/api-key.js";
 import { initTheme, themeToggleButton, esc, fmtDate } from "/shared/js/theme.js";
+import { KORISEC_VERSION } from "/shared/js/version.js";
 
 export { esc, fmtDate };
 
@@ -185,7 +186,7 @@ export function statAccent(value) {
 export function crmStatCard({ label, value, hint = "", accent }) {
   const valueColor = accent ?? statAccent(value);
   return `
-      <div class="card ks-crm-stat border-0 shadow-sm" style="--ks-stat-value:${valueColor}">
+      <div class="card ks-crm-stat ks-surface-card" style="--ks-stat-value:${valueColor}">
         <div class="card-body">
           <div class="ks-crm-label">${esc(label)}</div>
           <div class="ks-crm-value">${esc(value)}</div>
@@ -196,11 +197,11 @@ export function crmStatCard({ label, value, hint = "", accent }) {
 
 export function cardPanel({ title, subtitle = "", bodyHtml, footerHtml = "", tableId = "" }) {
   return `
-    <div class="card border-0 shadow-sm mb-4">
+    <div class="card ks-surface-card mb-4">
       <div class="card-header bg-transparent border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2 py-3">
         <div>
           <h3 class="h6 mb-0 fw-semibold">${esc(title)}</h3>
-          ${subtitle ? `<p class="small text-secondary mb-0 mt-1">${esc(subtitle)}</p>` : ""}
+          ${subtitle ? `<p class="small text-body-secondary mb-0 mt-1">${esc(subtitle)}</p>` : ""}
         </div>
       </div>
       <div class="card-body p-0">${bodyHtml}</div>
@@ -212,7 +213,7 @@ export function dataTableWrap(tableId, theadHtml, tbodyHtml) {
   return `
     <div class="table-responsive p-3">
       <table id="${esc(tableId)}" class="table table-hover align-middle ks-datatable w-100">
-        <thead class="table-light"><tr>${theadHtml}</tr></thead>
+        <thead class="ks-table-head"><tr>${theadHtml}</tr></thead>
         <tbody>${tbodyHtml}</tbody>
       </table>
     </div>`;
@@ -255,7 +256,7 @@ export function mountShell({ page, title, eyebrow = "KoriSec" }) {
           <img src="/assets/vector/default-monochrome-white.svg" alt="KoriSec" class="dash-brand-logo dash-brand-logo--dark" width="128" height="28">
           <span class="dash-brand-tag">SOC</span>
         </a>
-        <nav class="dash-nav" aria-label="SOC">
+        <nav class="dash-nav ks-scrollbar-hover" aria-label="SOC">
           ${NAV.map((item) => {
             const active = item.key === page;
             return `
@@ -267,7 +268,7 @@ export function mountShell({ page, title, eyebrow = "KoriSec" }) {
           }).join("")}
         </nav>
         <div class="dash-sidebar-foot small text-secondary">
-          <span class="dash-sidebar-version">Defense console</span>
+          <span class="dash-sidebar-version">KoriSec v${esc(KORISEC_VERSION)}</span>
         </div>
       </aside>
       <div class="dash-body">
@@ -365,7 +366,7 @@ export function contentEl() {
 
 export function renderStatSkeleton(count = 6) {
   return `<div class="ks-stat-grid mb-3 is-skeleton">${Array.from({ length: count }, () => `
-    <div class="card ks-crm-stat border-0 shadow-sm">
+    <div class="card ks-crm-stat ks-surface-card">
       <div class="card-body">
         <div class="skeleton skeleton-label"></div>
         <div class="skeleton skeleton-value"></div>
