@@ -33,12 +33,12 @@ _bus: Optional[EventPublisher] = None
 _store: Optional[CampaignStore] = None
 _auth: Optional[APIKeyStore] = None
 _audit: Optional[AuditWriter] = None
-_llm_store: Optional[LLMProviderStore] = None
+_llm_stores: dict[str, LLMProviderStore] = {}
 _llm_router: Optional[LLMRouter] = None
 
 
 async def bootstrap() -> None:
-    global _bus, _store, _auth, _audit, _llm_store, _llm_router
+    global _bus, _store, _auth, _audit, _llm_stores, _llm_router
 
     # Event bus: Redis if reachable, else in-memory.
     redis_url = os.getenv("KORISEC_REDIS_URL", "redis://localhost:6379/0")
@@ -65,22 +65,33 @@ async def bootstrap() -> None:
     _maybe_bootstrap_admin()
 
     data_dir = Path(os.getenv("KORISEC_DATA_DIR", os.getcwd()))
-    _llm_store = LLMProviderStore(path=data_dir / "llm_providers.json")
+    _migrate_legacy_llm_providers(data_dir)
     bind_usage_store(usage_store_from_env())
-    providers = _llm_store.build_router_providers()
+    default_store = get_llm_store("default")
+    providers = default_store.build_router_providers()
     _llm_router = LLMRouter(providers=providers if providers else None)
 
 
 async def teardown() -> None:
-    global _bus, _store, _auth, _audit, _llm_store, _llm_router
+    global _bus, _store, _auth, _audit, _llm_stores, _llm_router
     if _bus is not None:
         _bus.close()
     _bus = None
     _store = None
     _auth = None
     _audit = None
-    _llm_store = None
+    _llm_stores.clear()
     _llm_router = None
+
+
+def _migrate_legacy_llm_providers(data_dir: Path) -> None:
+    """Move single-file llm_providers.json into tenants/default/ once."""
+    legacy = data_dir / "llm_providers.json"
+    target_dir = data_dir / "tenants" / "default"
+    target = target_dir / "llm_providers.json"
+    if legacy.is_file() and not target.is_file():
+        target_dir.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(legacy.read_bytes())
 
 
 def get_bus() -> EventPublisher:
@@ -103,9 +114,14 @@ def get_audit() -> AuditWriter:
     return _audit
 
 
-def get_llm_store() -> LLMProviderStore:
-    assert _llm_store is not None, "llm store not initialised"
-    return _llm_store
+def get_llm_store(tenant_id: str | None = None) -> LLMProviderStore:
+    """Per-tenant encrypted provider key store (isolated files under data/tenants/)."""
+    tid = (tenant_id or os.getenv("KORISEC_DEFAULT_TENANT_ID") or "default").strip()
+    if tid not in _llm_stores:
+        data_dir = Path(os.getenv("KORISEC_DATA_DIR", os.getcwd()))
+        path = data_dir / "tenants" / tid / "llm_providers.json"
+        _llm_stores[tid] = LLMProviderStore(path=path)
+    return _llm_stores[tid]
 
 
 def get_llm_router() -> LLMRouter:
@@ -113,8 +129,8 @@ def get_llm_router() -> LLMRouter:
     return _llm_router
 
 
-def refresh_llm_router() -> None:
+def refresh_llm_router(tenant_id: str | None = None) -> None:
     global _llm_router
-    assert _llm_store is not None
-    providers = _llm_store.build_router_providers()
+    store = get_llm_store(tenant_id)
+    providers = store.build_router_providers()
     _llm_router = LLMRouter(providers=providers if providers else None)

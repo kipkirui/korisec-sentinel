@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from pkg.auth.env_secrets import read_secret
+from pkg.llm.key_security import require_encrypted_provider_keys
 from pkg.llm.secrets import decrypt_api_key, encrypt_api_key
 
 
@@ -212,6 +213,8 @@ class LLMProviderStore:
         capability_tags: list[str],
         fallbacks: Optional[list[str]] = None,
     ) -> dict[str, Any]:
+        if api_key:
+            require_encrypted_provider_keys()
         meta = PROVIDER_CATALOG.get(provider_id)
         if meta is None:
             raise KeyError(f"unknown provider: {provider_id}")

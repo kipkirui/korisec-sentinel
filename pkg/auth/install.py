@@ -45,5 +45,11 @@ def validate_install_secrets() -> None:
             "(korisec bootstrap)."
         )
 
+    if not read_secret("LLM_ROUTER_MASTER_KEY"):
+        raise RuntimeError(
+            "LLM_ROUTER_MASTER_KEY (or _FILE) is required in this profile so customer LLM keys "
+            "encrypt at rest. Run: python -m tools.bootstrap_secrets"
+        )
+
 
 __all__ = ["validate_install_secrets"]

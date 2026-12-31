@@ -5,8 +5,10 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
-from api.auth_deps import automation_context, enforce_tenant_scope, require_admin, require_dashboard_user
-from deps import get_llm_router, get_llm_store, refresh_llm_router
+from api.auth_deps import automation_context, enforce_tenant_scope, require_dashboard_user
+from deps import get_audit, get_llm_router, get_llm_store, refresh_llm_router
+from pkg.core.identifiers import new_correlation_id, new_uuid, now_iso
+from pkg.llm.key_security import resolve_tenant_id
 from pkg.billing.entitlements import entitlement_summary, hosted_models_enabled
 from pkg.llm.hosted_gateway import (
     HOSTED_PROVIDER_ID,
@@ -20,6 +22,23 @@ from pkg.llm.usage_ledger import _reason_code, denial_context, get_usage_store, 
 router = APIRouter()
 
 
+def _audit_provider(*, actor: str, action: str, tenant_id: str, provider_id: str, result: str) -> None:
+    from pkg.audit.writer import AuditEntry
+
+    get_audit().write(
+        AuditEntry(
+            id=new_uuid(),
+            timestamp=now_iso(),
+            correlation_id=new_correlation_id(),
+            actor=actor,
+            action=action,
+            target=provider_id,
+            result=result,
+            details={"tenant_id": tenant_id},
+        )
+    )
+
+
 class ProviderBody(BaseModel):
     provider: str
     api_key: str = ""
@@ -31,18 +50,26 @@ class ProviderBody(BaseModel):
 @router.get("/providers")
 async def list_providers(ctx=Depends(automation_context)):
     """List configured model providers (secrets never included)."""
-    store = get_llm_store()
     user = ctx.get("user")
+    tenant_id = resolve_tenant_id(user=user, api_key=ctx.get("api_key"))
+    store = get_llm_store(tenant_id)
     return {
         "providers": list_providers_for_identity(store, user=user),
         "entitlements": entitlement_summary(user_id=user["id"]) if user else None,
+        "tenant_id": tenant_id,
     }
 
 
 @router.post("/providers", status_code=status.HTTP_201_CREATED)
-async def connect_provider(body: ProviderBody, _key=Depends(require_admin)):
-    """Register or update a provider API key (stored encrypted when master key set)."""
-    store = get_llm_store()
+async def connect_provider(body: ProviderBody, ctx=Depends(automation_context)):
+    """Register or update a provider API key (encrypted at rest; never returned)."""
+    api_key = ctx.get("api_key")
+    if not api_key.has_scope("*"):
+        raise HTTPException(status_code=403, detail="admin scope required to manage provider keys")
+    user = ctx.get("user")
+    tenant_id = resolve_tenant_id(user=user, api_key=api_key)
+    actor = user["email"] if user else getattr(api_key, "label", "automation")
+    store = get_llm_store(tenant_id)
     if body.provider == HOSTED_PROVIDER_ID:
         raise HTTPException(
             status_code=400,
@@ -65,13 +92,26 @@ async def connect_provider(body: ProviderBody, _key=Depends(require_admin)):
         raise HTTPException(status_code=400, detail=f"unknown provider: {body.provider}")
     except RuntimeError as exc:
         raise HTTPException(status_code=500, detail=str(exc))
-    refresh_llm_router()
-    return {"provider": pub}
+    _audit_provider(
+        actor=actor,
+        action="llm.provider.connected",
+        tenant_id=tenant_id,
+        provider_id=body.provider,
+        result="ok",
+    )
+    refresh_llm_router(tenant_id)
+    return {"provider": pub, "tenant_id": tenant_id}
 
 
 @router.delete("/providers/{provider_id}")
-async def disconnect_provider(provider_id: str, _key=Depends(require_admin)):
-    store = get_llm_store()
+async def disconnect_provider(provider_id: str, ctx=Depends(automation_context)):
+    api_key = ctx.get("api_key")
+    if not api_key.has_scope("*"):
+        raise HTTPException(status_code=403, detail="admin scope required to manage provider keys")
+    user = ctx.get("user")
+    tenant_id = resolve_tenant_id(user=user, api_key=api_key)
+    actor = user["email"] if user else getattr(api_key, "label", "automation")
+    store = get_llm_store(tenant_id)
     if provider_id == HOSTED_PROVIDER_ID:
         raise HTTPException(
             status_code=400,
@@ -82,8 +122,15 @@ async def disconnect_provider(provider_id: str, _key=Depends(require_admin)):
             raise HTTPException(status_code=404, detail="provider not connected")
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
-    refresh_llm_router()
-    return {"status": "disconnected", "provider": provider_id}
+    _audit_provider(
+        actor=actor,
+        action="llm.provider.disconnected",
+        tenant_id=tenant_id,
+        provider_id=provider_id,
+        result="ok",
+    )
+    refresh_llm_router(tenant_id)
+    return {"status": "disconnected", "provider": provider_id, "tenant_id": tenant_id}
 
 
 class HostedAuthorizeBody(BaseModel):

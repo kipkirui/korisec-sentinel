@@ -19,6 +19,10 @@ def _fernet() -> Optional[Fernet]:
     return Fernet(key)
 
 
+def encryption_available() -> bool:
+    return _fernet() is not None
+
+
 _PLAIN_PREFIX = "plain:"
 
 
@@ -41,4 +45,4 @@ def decrypt_api_key(token: str) -> str:
         raise RuntimeError("failed to decrypt provider key (wrong LLM_ROUTER_MASTER_KEY?)") from exc
 
 
-__all__ = ["encrypt_api_key", "decrypt_api_key"]
+__all__ = ["encrypt_api_key", "decrypt_api_key", "encryption_available"]
