@@ -9,6 +9,15 @@ export async function initMarketing() {
     import("/shared/js/version-footer.js"),
   ]);
   initCookieConsent();
+
+  const { mountMarketingFooter } = await import("/shared/js/marketing-footer.js");
+  const { mountMarketingNav } = await import("/shared/js/marketing-nav.js");
+  document.querySelectorAll("[data-marketing-nav]").forEach((el) => {
+    mountMarketingNav(el);
+  });
+  document.querySelectorAll("[data-marketing-footer]").forEach((el) => {
+    mountMarketingFooter(el);
+  });
   mountVersionFooter(document.getElementById("site-version-foot"));
 
   document.querySelectorAll("#theme-toggle").forEach((btn) => {
@@ -26,7 +35,9 @@ export async function initMarketing() {
   document.querySelectorAll(".protected-email[data-u][data-d]").forEach((el) => {
     const email = `${el.dataset.u}@${el.dataset.d}`;
     el.href = `mailto:${email}`;
-    if (el.dataset.show === "1") el.textContent = email;
+    if (el.dataset.show === "1") {
+      el.textContent = el.dataset.label || email;
+    }
   });
 
   const navToggle = document.getElementById("nav-toggle");
@@ -34,5 +45,23 @@ export async function initMarketing() {
   navToggle?.addEventListener("click", () => {
     const open = siteNav?.classList.toggle("open");
     navToggle.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  siteNav?.querySelectorAll("a").forEach((link) => {
+    link.addEventListener("click", () => {
+      siteNav.classList.remove("open");
+      navToggle?.setAttribute("aria-expanded", "false");
+    });
+  });
+
+  document.querySelectorAll("[data-faq-accordion]").forEach((root) => {
+    const items = [...root.querySelectorAll("details.faq-disclosure")];
+    items.forEach((item) => {
+      item.addEventListener("toggle", () => {
+        if (!item.open) return;
+        items.forEach((other) => {
+          if (other !== item) other.open = false;
+        });
+      });
+    });
   });
 }

@@ -61,7 +61,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
   <link rel="stylesheet" href="/shared/css/design-tokens.css">
-  <link rel="stylesheet" href="/landing/css/site.css?v=8">
+  <link rel="stylesheet" href="/landing/css/site.css?v=10">
   <link rel="stylesheet" href="/shared/css/bootstrap-bridge.css?v=2">
   <link rel="stylesheet" href="/shared/css/internal-pages.css?v=1">
 </head>
@@ -72,12 +72,7 @@
         <a href="/" class="brand-link" aria-label="KoriSec home">
           <img class="brand-logo" data-logo src="/assets/vector/default-monochrome-black.svg" alt="KoriSec" width="132" height="30">
         </a>
-        <nav id="site-nav" class="site-nav" aria-label="Main">
-          <a href="#product">Product</a>
-          <a href="#how-it-works">How it works</a>
-          <a href="#pricing">Pricing</a>
-          <a href="/docs/">Docs</a>
-        </nav>
+        <nav id="site-nav" class="site-nav" data-marketing-nav data-nav-home="true" aria-label="Main"></nav>
         <div class="nav-actions">
           <a class="btn btn-ghost d-none d-md-inline-flex" href="/auth/login">Log in</a>
           <a class="btn btn-lp-primary d-none d-md-inline-flex" href="/auth/signup">Start on Cloud</a>
@@ -329,62 +324,80 @@
         </div>
       </section>
 
-      <section class="section section-faq">
+      <section class="section section-faq" id="faq">
         <div class="container faq-grid">
-          <h2 class="section-title left">Questions</h2>
-          <div class="faq-list">
-            <article class="faq-item">
-              <h3>Is self-hosted really the same product?</h3>
-              <p>Yes. Cloud runs the same open-source agents and control plane—we operate it for you. Nothing essential is paywalled.</p>
-            </article>
-            <article class="faq-item">
-              <h3>Will agents push to production without me?</h3>
-              <p>Only inside policy you define. High-risk paths require approval; Fight Mode is explicit and time-bounded; kill switch stops all outbound actions.</p>
-            </article>
-            <article class="faq-item">
-              <h3>Do you train on our data?</h3>
-              <p>No telemetry by default. On <strong>Cloud</strong> you bring provider keys; on <strong>Cloud + AI</strong> we route inference through our hosted model access (same isolation, no training on your content). Self-hosted can stay air-gapped.</p>
-            </article>
-            <article class="faq-item">
-              <h3>What do I need to get started?</h3>
-              <p>Cloud: signup and connect a repo. Self-host: Docker, LLM keys, and <code class="mono">docker compose up</code>. See docs for integrations.</p>
-            </article>
+          <div class="faq-intro">
+            <p class="section-kicker">FAQ</p>
+            <h2 class="section-title left">Answers before you wire agents to production.</h2>
+            <p class="section-lead left">Security, control, and data handling—without the enterprise sales deck.</p>
+          </div>
+          <div class="faq-accordion" data-faq-accordion>
+            <details class="faq-disclosure" open>
+              <summary class="faq-question">How are our LLM and integration API keys protected?</summary>
+              <div class="faq-answer">
+                <p>Keys you connect in the dashboard are treated as secrets, not configuration. They are <strong>encrypted at rest</strong>, stored only in your account’s isolated scope, and are <strong>never shown again</strong> in the UI after you save them—we only display whether a provider is connected.</p>
+                <p>Only authorized administrators on your team can add, update, or remove keys. Changes are recorded in your audit trail so you can see <em>who</em> connected a model, not the secret itself. Keys are used solely to send inference requests on your behalf; we do not use them for unrelated services, resale, or model training.</p>
+                <p>On <strong>self-hosted</strong>, credentials stay on infrastructure you control. On <strong>Cloud</strong>, the same isolation model applies per account. If you prefer not to manage keys at all, <strong>Cloud + AI</strong> includes managed model access—you still get usage visibility and fair-use guardrails without pasting provider keys.</p>
+              </div>
+            </details>
+            <details class="faq-disclosure">
+              <summary class="faq-question">Is self-hosted really the same product as Cloud?</summary>
+              <div class="faq-answer">
+                <p>Yes. Cloud runs the same open-source agent swarm and control plane—we host and operate it for you. Self-hosted is that same codebase on your servers. No essential defense capability is held hostage behind a proprietary tier; you choose convenience vs. control, not a different product.</p>
+              </div>
+            </details>
+            <details class="faq-disclosure">
+              <summary class="faq-question">Will agents change production without approval?</summary>
+              <div class="faq-answer">
+                <p>Only within policy you define. Routine analysis and recommendations are separated from outbound actions. High-risk changes—merges, blocks, deploys—can require explicit approval, role checks, and time-bounded <strong>Fight Mode</strong>. A <strong>kill switch</strong> stops new outbound integration actions until you clear it, so automation cannot silently run away.</p>
+              </div>
+            </details>
+            <details class="faq-disclosure">
+              <summary class="faq-question">Do you train on our code, logs, or prompts?</summary>
+              <div class="faq-answer">
+                <p>No—by default we do not ingest your content for advertising, benchmarking, or building generic AI models. Operational data is processed to run your defenses and is scoped to your account or install.</p>
+                <p>On <strong>Cloud</strong> with your own provider keys, requests go to the vendors you choose under their terms. On <strong>Cloud + AI</strong>, included model access follows the same isolation and no-training commitment for your content. Self-hosted can run entirely air-gapped with local models if your policy requires it.</p>
+              </div>
+            </details>
+            <details class="faq-disclosure">
+              <summary class="faq-question">How is my account separated from other customers on Cloud?</summary>
+              <div class="faq-answer">
+                <p>Each Cloud account is bound to a <strong>tenant scope</strong>: campaigns, audit history, connected models, billing state, and credentials are logically isolated. Other customers cannot access your sessions, keys, or defense data through the product API.</p>
+                <p>You can export account metadata and request deletion under our <a href="/privacy.html">Privacy Policy</a>; retention for compliance artifacts is described there and in your policy settings.</p>
+              </div>
+            </details>
+            <details class="faq-disclosure">
+              <summary class="faq-question">What is the difference between Cloud and Cloud + AI?</summary>
+              <div class="faq-answer">
+                <p><strong>Cloud</strong> ($49/mo) is the managed control plane and dashboard—you connect your own model providers (or local endpoints) and pay those vendors directly. <strong>Cloud + AI</strong> ($99/mo) adds <strong>included model access</strong> so teams can start immediately without provisioning keys, subject to fair-use limits with a clear usage audit in the dashboard.</p>
+                <p>Both tiers include the full agent swarm; the difference is who supplies inference capacity and how usage is metered—not which defenders you are allowed to run.</p>
+              </div>
+            </details>
+            <details class="faq-disclosure">
+              <summary class="faq-question">If hosted usage is throttled, will we know why?</summary>
+              <div class="faq-answer">
+                <p>Yes. <strong>Cloud + AI</strong> includes a usage audit that breaks down consumption by service, action, and time period—not just a single quota number. If a limit applies, you see what triggered it (for example monthly capacity, burst protection, or an unusually large request) and which workloads consumed the most, so you can adjust policy, upgrade, or switch to your own keys on the Cloud tier.</p>
+              </div>
+            </details>
+            <details class="faq-disclosure">
+              <summary class="faq-question">How does billing work on Cloud?</summary>
+              <div class="faq-answer">
+                <p>Choose a plan in the dashboard billing area, start with a trial where offered, and subscribe when you are ready. Payment is handled through a secure checkout flow; we store subscription status, not your full card number. You can upgrade, downgrade, or cancel according to the terms shown at checkout and in our <a href="/terms.html">Terms</a>.</p>
+              </div>
+            </details>
+            <details class="faq-disclosure">
+              <summary class="faq-question">What do I need to get started?</summary>
+              <div class="faq-answer">
+                <p><strong>Cloud:</strong> create an account, connect a repository or integration, optionally connect models (or choose Cloud + AI), and review policy defaults before enabling Fight Mode.</p>
+                <p><strong>Self-hosted:</strong> Docker, a copy of the repo, secrets generated on your machine, and <code class="mono">docker compose up</code>. See <a href="/deploy/">Deploy</a> and <a href="/docs/">Documentation</a> for ports, integrations, and hardening checklists.</p>
+              </div>
+            </details>
           </div>
         </div>
       </section>
     </main>
 
-    <footer class="site-footer mt-auto">
-      <div class="container">
-        <div class="footer-grid">
-          <div class="footer-brand">
-            <img class="brand-logo" data-logo src="/assets/vector/default-monochrome-black.svg" alt="KoriSec" width="120" height="28">
-            <p>Open-source defense agentic swarm. Cloud when you want convenience; self-host when you want control.</p>
-          </div>
-          <div>
-            <h4>Product</h4>
-            <ul class="footer-links">
-              <li><a href="/docs/">Documentation</a></li>
-              <li><a href="/deploy/">Self-host</a></li>
-              <li><a href="/auth/signup">KoriSec Cloud</a></li>
-              <li><a href="https://github.com/KoriSec/v2" target="_blank" rel="noopener">GitHub</a></li>
-            </ul>
-          </div>
-          <div>
-            <h4>Company</h4>
-            <ul class="footer-links">
-              <li><a class="protected-email" data-u="hello" data-d="korisec.com" data-show="1"></a></li>
-              <li><a href="/auth/login">Log in</a></li>
-              <li><a href="/privacy.html">Privacy</a></li>
-              <li><a href="/terms.html">Terms</a></li>
-            </ul>
-          </div>
-        </div>
-        <div class="footer-bottom">
-          <span>&copy; <span id="year"></span> KoriSec · Apache 2.0</span>
-        </div>
-      </div>
-    </footer>
+    <footer class="site-footer mt-auto" data-marketing-footer data-internal="false" aria-label="Site footer"></footer>
   </div>
 
   <script type="module">
