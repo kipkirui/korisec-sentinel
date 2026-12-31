@@ -17,6 +17,10 @@ KoriSec combines an always-on sensing layer, analysis/correlation agents, a poli
 | **KoriSec Cloud (hosted)** | Managed control plane + dashboard. From $49/mo. Zero ops. |
 | **Self-hosted (open source)** | Apache 2.0. One-command Docker Compose install. Bring your own models, keys, and logs. Air-gapped / local-model mode available. |
 
+## Open-core split
+
+The **engine** (this repo, Apache 2.0) is separate from **KoriSec Cloud** (private): marketing, dashboard, billing UI, and commerce-enabled control-plane deploy. Cloud sources live under [`cloud/`](cloud/README.md); boundary details in [`docs/open-core-boundary.md`](docs/open-core-boundary.md).
+
 ## Repository layout (§19)
 
 ```
@@ -25,8 +29,9 @@ korisec/
 ├── README.md
 ├── project_plan.md
 ├── korisec.yaml.example
+├── cloud/                # private commercial layer (export → korisec-cloud repo)
 ├── schemas/              # canonical JSON Schema ($id → korisec.com)
-├── docs/                 # user docs (mirrored to korisec.com)
+├── docs/                 # self-host docs (mirrored selectively to korisec.com)
 ├── deploy/
 │   ├── docker-compose/   # Phase 0–1 single-node stack
 │   ├── helm/korisec/     # Phase 4 Kubernetes

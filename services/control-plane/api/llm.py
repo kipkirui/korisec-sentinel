@@ -6,6 +6,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
 from api.auth_deps import automation_context, enforce_tenant_scope, require_dashboard_user
+from api.commerce_guard import require_cloud_commerce
+from pkg.core.commerce import cloud_commerce_enabled
 from deps import get_audit, get_llm_router, get_llm_store, refresh_llm_router
 from pkg.core.identifiers import new_correlation_id, new_uuid, now_iso
 from pkg.llm.key_security import resolve_tenant_id
@@ -55,7 +57,9 @@ async def list_providers(ctx=Depends(automation_context)):
     store = get_llm_store(tenant_id)
     return {
         "providers": list_providers_for_identity(store, user=user),
-        "entitlements": entitlement_summary(user_id=user["id"]) if user else None,
+        "entitlements": (
+            entitlement_summary(user_id=user["id"]) if user and cloud_commerce_enabled() else None
+        ),
         "tenant_id": tenant_id,
     }
 
@@ -158,6 +162,7 @@ class UsageReportBody(BaseModel):
 @router.get("/usage")
 async def llm_usage(user: dict = Depends(require_dashboard_user)):
     """Hosted-model usage for the signed-in tenant (Cloud + AI)."""
+    require_cloud_commerce()
     if not hosted_models_enabled(tenant_id=user.get("tenant_id") or user["id"]):
         return {
             "hosted_models": False,
@@ -186,6 +191,7 @@ async def llm_usage_events(
     limit: int = 50,
     offset: int = 0,
 ):
+    require_cloud_commerce()
     if not hosted_models_enabled(tenant_id=user.get("tenant_id") or user["id"]):
         raise HTTPException(status_code=403, detail="Hosted usage audit requires Cloud + AI plan")
     tid = user.get("tenant_id") or user["id"]
@@ -204,6 +210,7 @@ async def llm_usage_events(
 
 @router.get("/usage/services")
 async def llm_usage_services(user: dict = Depends(require_dashboard_user)):
+    require_cloud_commerce()
     if not hosted_models_enabled(tenant_id=user.get("tenant_id") or user["id"]):
         return {"services": []}
     tid = user.get("tenant_id") or user["id"]
@@ -214,6 +221,7 @@ async def llm_usage_services(user: dict = Depends(require_dashboard_user)):
 @router.post("/hosted/authorize")
 async def hosted_authorize(body: HostedAuthorizeBody, ctx=Depends(automation_context)):
     """Pre-flight for agent workers — returns routing metadata, never an API key."""
+    require_cloud_commerce()
     enforce_tenant_scope(ctx, body.tenant_id)
     try:
         meta = authorize_hosted_call(
@@ -245,6 +253,7 @@ async def hosted_authorize(body: HostedAuthorizeBody, ctx=Depends(automation_con
 @router.post("/usage/report")
 async def usage_report(body: UsageReportBody, ctx=Depends(automation_context)):
     """Record token usage after a hosted inference (agents / workers)."""
+    require_cloud_commerce()
     enforce_tenant_scope(ctx, body.tenant_id)
     if body.provider != HOSTED_PROVIDER_ID:
         raise HTTPException(status_code=400, detail="Only hosted usage is metered here")

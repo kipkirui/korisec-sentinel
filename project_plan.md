@@ -697,7 +697,7 @@ Documentation site: **korisec.com** (install, integration guides, schema registr
 
 ## 19. Monorepo and repository layout
 
-The implementation lives in a single **monorepo** so agents, schemas, deploy assets, and the UI share one version line and one CI pipeline. Published artifacts: Docker images (`ghcr.io/korisec/...`), Helm chart, and schema bundle synced to **korisec.com/schemas/**.
+The implementation lives in a single **monorepo** so agents, schemas, deploy assets, and Cloud UI share one version line during development. **Published artifacts:** public Docker images (`ghcr.io/korisec/...`), Helm chart, and schema bundle; private **korisec-cloud** repo ships marketing/dashboard and pins engine releases. See `docs/open-core-boundary.md`.
 
 ### 19.1 Top-level tree
 
@@ -750,10 +750,22 @@ korisec/
 ├── tools/
 │   ├── korisec-cli/             # operator CLI (approve, fight-mode, status)
 │   └── schema-publish/          # push schemas to docs site
+├── cloud/                       # commercial layer → private korisec-cloud repo
+│   ├── saas/                    # marketing + SOC dashboard static site
+│   └── docker-compose.cloud.yml # commerce overlay for control-plane
 └── .github/workflows/           # CI, image build, security scan
 ```
 
-### 19.2 Package boundaries
+### 19.2 Open-core boundary
+
+| Layer | Visibility | Contents |
+|-------|------------|----------|
+| Engine | Public Apache 2.0 | `pkg/`, `services/`, `agents/`, `deploy/` (base compose), `schemas/`, self-host `docs/` |
+| Cloud | Private | `cloud/saas/`, billing UI, Paystack env, `KORISEC_CLOUD_COMMERCE` deploy |
+
+Control plane mounts `/billing/*` and hosted LLM metering HTTP routes only when `KORISEC_CLOUD_COMMERCE` or `KORISEC_CLOUD_MODE` is enabled (`pkg/core/commerce.py`).
+
+### 19.3 Package boundaries
 
 | Package / service | Owns | Must not |
 |-------------------|------|----------|
@@ -764,7 +776,7 @@ korisec/
 | `integrations/*` | Vendor adapters | Store long-lived secrets in code |
 | `agents/patcher` | Sandboxed git worktrees | Push to default branch |
 
-### 19.3 Runtime processes (Docker Compose v1)
+### 19.4 Runtime processes (Docker Compose v1)
 
 | Container | Role |
 |-----------|------|
@@ -777,13 +789,13 @@ korisec/
 | `korisec-ui` | Dashboard |
 | `korisec-honeypot` | Optional quarantine app template |
 
-### 19.4 Configuration and secrets
+### 19.5 Configuration and secrets
 
 - **Non-secret config:** `korisec.yaml` (repos to protect, integrations enabled, policy paths, model routes).
 - **Secrets:** Docker/Kubernetes secrets or external vault; keys for LLM providers, forge PATs (scoped), WAF tokens.
 - **Policy files:** `policy/default.yaml`, `policy/fight-mode.yaml` — versioned in git; hot-reload via control plane.
 
-### 19.5 Versioning and release
+### 19.6 Versioning and release
 
 - Monorepo tag `vX.Y.Z` drives all image tags and Helm `appVersion`.
 - **Schemas** bump minor when fields are additive; major when breaking.

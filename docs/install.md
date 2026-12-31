@@ -58,7 +58,7 @@ KORISEC_INGEST_PORT=18081
 KORISEC_UI_PORT=8088
 ```
 
-Full SOC dashboard (local): `python saas/dev_server.py` → `http://127.0.0.1:9091` (points API at `http://127.0.0.1:18080` when using the ports above).
+Full SOC dashboard (Cloud UI, local): `python cloud/saas/dev_server.py` → `http://127.0.0.1:9091` (API at `http://127.0.0.1:18080`). Legacy shim: `python saas/dev_server.py`. See [open-core-boundary.md](open-core-boundary.md).
 
 Placeholder compose UI: `http://localhost:8088`.
 

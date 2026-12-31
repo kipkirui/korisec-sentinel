@@ -16,7 +16,7 @@ Updates:
     deploy/helm/korisec/values.yaml (global + per-component imageTag)
     tools/korisec-cli/pyproject.toml (project version)
 
-The private SaaS repo (korisec-saas) consumes this repo's images/chart and
+The private Cloud repo (korisec-cloud) consumes this repo's images/chart and
 pins its own korisec imageTag/chart version — it is NOT updated by this script.
 See docs/versioning.md for the two-repo contract.
 """
@@ -36,8 +36,17 @@ INGEST_MAIN = REPO / "services" / "ingest" / "main.py"
 CHART_YAML = REPO / "deploy" / "helm" / "korisec" / "Chart.yaml"
 VALUES_YAML = REPO / "deploy" / "helm" / "korisec" / "values.yaml"
 CLI_PYPROJECT = REPO / "tools" / "korisec-cli" / "pyproject.toml"
-SAAS_VERSION_JS = REPO / "saas" / "shared" / "js" / "version.js"
-SAAS_DASHBOARD = REPO / "saas" / "dashboard"
+def _cloud_saas_root() -> Path:
+    for rel in ("cloud/saas", "saas"):
+        root = REPO / rel
+        if (root / "shared" / "js").is_dir():
+            return root
+    return REPO / "cloud" / "saas"
+
+
+CLOUD_SAAS = _cloud_saas_root()
+SAAS_VERSION_JS = CLOUD_SAAS / "shared" / "js" / "version.js"
+SAAS_DASHBOARD = CLOUD_SAAS / "dashboard"
 
 SEMVER_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$")
 
@@ -133,7 +142,7 @@ def main(argv: list[str]) -> int:
     print(f"done: {new}")
     print(
         "\nNext: git commit, tag v{new}, push. Then bump the korisec imageTag/chart "
-        "pin in the private korisec-saas repo and deploy."
+        "pin in the private korisec-cloud repo and deploy."
     )
     return 0
 

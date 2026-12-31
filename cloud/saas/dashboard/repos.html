@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Repositories — KoriSec</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="/favicon.png" type="image/png">
+  <meta name="color-scheme" content="light dark">
+  <script src="/shared/js/theme-init.js"></script>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
+  <link href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css" rel="stylesheet" crossorigin="anonymous">
+  <link rel="stylesheet" href="/shared/css/design-tokens.css?v=0.1.2">
+  <link rel="stylesheet" href="/shared/css/korisec-ui.css?v=0.1.2">
+  <link rel="stylesheet" href="/dashboard/css/dash.css?v=0.1.2">
+</head>
+<body>
+  <div id="dash-root"></div>
+  <script src="/shared/js/vendors-loader.js"></script>
+  <script type="module">
+    import {
+      mountShell, contentEl, showContentSkeleton, esc, fmtDate, api,
+      requireAuth, initDataTable, pageHeader, cardPanel, dataTableWrap, confirmAction, showToast,
+    } from "/dashboard/js/soc.js";
+
+    async function load() {
+      if (!(await requireAuth())) return;
+      mountShell({ page: "repos", title: "Repositories", eyebrow: "Scan targets" });
+      const el = contentEl();
+      showContentSkeleton({ tables: 1, cols: 5 });
+
+      let repos = [];
+      let apiMissing = false;
+      try {
+        repos = (await api("/repos")).repos || [];
+      } catch (e) {
+        if (e.status === 404) apiMissing = true;
+        repos = [];
+      }
+
+      el.innerHTML = `
+        ${pageHeader({
+          title: "Protected repositories",
+          subtitle: "Code intelligence",
+          actionsHtml: '<button type="button" class="btn btn-outline-secondary btn-sm" id="btn-refresh">Refresh</button>',
+        })}
+        ${apiMissing ? `
+          <div class="alert alert-info border-0 mb-4" role="status">
+            Repository API is not enabled on this control-plane build yet. You can still link repos from code defense queries.
+          </div>` : ""}
+        <div class="card ks-surface-card mb-4">
+          <div class="card-header bg-transparent border-bottom py-3">
+            <h3 class="h6 mb-0 fw-semibold">Connect repository</h3>
+          </div>
+          <div class="card-body">
+            <form id="add-repo-form" class="row g-3" style="max-width:640px">
+              <div class="col-md-4">
+                <label class="form-label" for="new-forge">Forge</label>
+                <select id="new-forge" class="form-select">
+                  <option value="github">GitHub</option>
+                  <option value="gitlab">GitLab</option>
+                  <option value="gitea">Gitea</option>
+                </select>
+              </div>
+              <div class="col-12">
+                <label class="form-label" for="new-repo-url">Repository URL</label>
+                <input type="url" class="form-control" id="new-repo-url" placeholder="https://github.com/owner/repo.git" required>
+              </div>
+              <div class="col-md-8">
+                <label class="form-label" for="new-branches">Branches</label>
+                <input type="text" class="form-control" id="new-branches" value="main" placeholder="main, develop">
+                <div class="form-text">Branches indexed for probing and patch context.</div>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label" for="new-readonly">Access mode</label>
+                <select id="new-readonly" class="form-select">
+                  <option value="true">Read-only (index only)</option>
+                  <option value="false">Allow patch PRs</option>
+                </select>
+              </div>
+              <div class="col-12">
+                <button type="submit" class="btn btn-primary" ${apiMissing ? "disabled" : ""}>Connect repository</button>
+              </div>
+            </form>
+          </div>
+        </div>
+        ${cardPanel({
+          title: "Connected repositories",
+          subtitle: `${repos.length} linked`,
+          bodyHtml: dataTableWrap(
+            "tbl-repos",
+            "<th>Repository</th><th>Forge</th><th>Branches</th><th>Mode</th><th>Last indexed</th><th></th>",
+            repos.map((r) => `
+              <tr>
+                <td class="mono">${esc(r.url)}</td>
+                <td>${esc(r.forge)}</td>
+                <td>${esc((r.branches || []).join(", "))}</td>
+                <td><span class="badge ${r.read_only ? "text-bg-secondary" : "text-bg-success"}">${r.read_only ? "read-only" : "read-write"}</span></td>
+                <td data-order="${esc(r.last_indexed || "")}">${esc(fmtDate(r.last_indexed))}</td>
+                <td class="text-nowrap">
+                  <button type="button" class="btn btn-sm btn-outline-secondary me-1" data-rescan="${esc(r.url)}">Rescan</button>
+                  <button type="button" class="btn btn-sm btn-outline-danger" data-remove="${esc(r.url)}">Remove</button>
+                </td>
+              </tr>`).join("")
+          ),
+        })}
+        <div class="card ks-surface-card">
+          <div class="card-body text-secondary small">
+            KoriSec indexes repositories (AST, call graphs, embeddings), maps routes to handlers, and watches for probing that signals logic flaws. During attacks, Codebase Sentinel and Patcher agents propose fixes when policy allows.
+          </div>
+        </div>
+      `;
+
+      document.getElementById("btn-refresh")?.addEventListener("click", load);
+      await initDataTable("#tbl-repos", { emptyTable: "No repositories connected." });
+
+      if (!apiMissing) {
+        document.getElementById("add-repo-form")?.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const forge = document.getElementById("new-forge").value;
+          const url = document.getElementById("new-repo-url").value.trim();
+          const branches = document.getElementById("new-branches").value.split(",").map((b) => b.trim()).filter(Boolean);
+          const read_only = document.getElementById("new-readonly").value === "true";
+          if (!url) {
+            showToast("Enter a repository URL.", "danger", "Validation");
+            return;
+          }
+          try {
+            await api("/repos", { method: "POST", body: { forge, url, branches, read_only } });
+            showToast("Repository connected.", "success");
+            load();
+          } catch (err) {
+            showToast(err.message, "danger", "Failed");
+          }
+        });
+
+        el.querySelectorAll("[data-rescan]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const url = btn.getAttribute("data-rescan");
+            confirmAction({
+              title: "Rescan repository?",
+              body: `Queue a fresh index for ${url}.`,
+              confirmText: "Rescan",
+              onConfirm: async () => {
+                try {
+                  await api(`/repos/${encodeURIComponent(url)}/rescan`, { method: "POST" });
+                  showToast("Rescan queued.", "success");
+                  load();
+                } catch (err) {
+                  showToast(err.message, "danger", "Failed");
+                }
+              },
+            });
+          });
+        });
+
+        el.querySelectorAll("[data-remove]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const url = btn.getAttribute("data-remove");
+            confirmAction({
+              title: "Remove repository?",
+              body: `Stop indexing ${url}?`,
+              confirmText: "Remove",
+              danger: true,
+              onConfirm: async () => {
+                try {
+                  await api(`/repos/${encodeURIComponent(url)}`, { method: "DELETE" });
+                  showToast("Repository removed.", "success");
+                  load();
+                } catch (err) {
+                  showToast(err.message, "danger", "Failed");
+                }
+              },
+            });
+          });
+        });
+      }
+    }
+
+    load();
+  </script>
+</body>
+</html>

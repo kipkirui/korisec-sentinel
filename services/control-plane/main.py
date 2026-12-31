@@ -16,8 +16,9 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from api import health, events, campaigns, actions, policy, agents, audit, stream, code, auth, llm, billing
+from api import health, events, campaigns, actions, policy, agents, audit, stream, code, auth, llm
 from deps import bootstrap, teardown
+from pkg.core.commerce import cloud_commerce_enabled
 
 
 @asynccontextmanager
@@ -34,9 +35,16 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# CORS for the SaaS dashboard (separate origin). Configure via
-# KORISEC_CORS_ORIGINS (comma-separated). Defaults allow local dev origins.
-_cors_origins = [o.strip() for o in os.getenv("KORISEC_CORS_ORIGINS", "http://localhost:9091,http://127.0.0.1:9091,http://localhost:9090,http://127.0.0.1:9090").split(",") if o.strip()]
+# CORS for optional Cloud UI (separate origin). Self-host default is engine UI only.
+# Cloud overlay sets KORISEC_CORS_ORIGINS to marketing/dashboard origins (e.g. :9091).
+_cors_origins = [
+    o.strip()
+    for o in os.getenv(
+        "KORISEC_CORS_ORIGINS",
+        "http://localhost:8088,http://127.0.0.1:8088,http://localhost:9090,http://127.0.0.1:9090",
+    ).split(",")
+    if o.strip()
+]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_cors_origins if _cors_origins else ["*"],
@@ -55,7 +63,10 @@ app.include_router(agents.router, prefix="/agents", tags=["agents"])
 app.include_router(audit.router, prefix="/audit", tags=["audit"])
 app.include_router(stream.router, prefix="/stream", tags=["streams"])
 app.include_router(auth.router, prefix="/auth", tags=["auth"])
-app.include_router(billing.router)
+if cloud_commerce_enabled():
+    from api import billing
+
+    app.include_router(billing.router)
 app.include_router(llm.router, prefix="/llm", tags=["llm"])
 
 # OpenAPI is served automatically at /openapi.json (§20.2).
