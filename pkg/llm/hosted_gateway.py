@@ -113,9 +113,11 @@ def report_hosted_usage(
         tokens_in=tokens_in,
         tokens_out=tokens_out,
         model=model,
+        provider=HOSTED_PROVIDER_ID,
         service=service,
         action_id=action_id,
         campaign_id=campaign_id,
         correlation_id=correlation_id,
         meta=meta,
+        apply_hosted_limits=True,
     )

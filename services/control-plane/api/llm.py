@@ -19,7 +19,14 @@ from pkg.llm.hosted_gateway import (
     report_hosted_usage,
 )
 from pkg.llm.provider_views import list_providers_for_identity
-from pkg.llm.usage_ledger import _reason_code, denial_context, get_usage_store, list_usage_events, usage_summary
+from pkg.llm.usage_ledger import (
+    _reason_code,
+    denial_context,
+    get_usage_store,
+    list_usage_events,
+    record_usage,
+    usage_summary,
+)
 
 router = APIRouter()
 
@@ -161,18 +168,16 @@ class UsageReportBody(BaseModel):
 
 @router.get("/usage")
 async def llm_usage(user: dict = Depends(require_dashboard_user)):
-    """Hosted-model usage for the signed-in tenant (Cloud + AI)."""
+    """Model usage audit for Cloud BYOK and Cloud + AI tenants."""
     require_cloud_commerce()
-    if not hosted_models_enabled(tenant_id=user.get("tenant_id") or user["id"]):
-        return {
-            "hosted_models": False,
-            "detail": "Usage metering applies to Cloud + AI plans only",
-        }
     tid = user.get("tenant_id") or user["id"]
+    hosted = hosted_models_enabled(tenant_id=tid)
     store = get_usage_store()
-    summary = usage_summary(tid)
+    summary = usage_summary(tid, hosted=hosted)
     return {
-        "hosted_models": True,
+        "hosted_models": hosted,
+        "usage_audit": True,
+        "mode": "hosted" if hosted else "byok",
         "usage": summary,
         "top_consumers": store.top_consumers(tid, month=summary.get("period"), limit=8),
         "audit_url": "/dashboard/usage.html",
@@ -192,8 +197,6 @@ async def llm_usage_events(
     offset: int = 0,
 ):
     require_cloud_commerce()
-    if not hosted_models_enabled(tenant_id=user.get("tenant_id") or user["id"]):
-        raise HTTPException(status_code=403, detail="Hosted usage audit requires Cloud + AI plan")
     tid = user.get("tenant_id") or user["id"]
     return list_usage_events(
         tid,
@@ -211,10 +214,9 @@ async def llm_usage_events(
 @router.get("/usage/services")
 async def llm_usage_services(user: dict = Depends(require_dashboard_user)):
     require_cloud_commerce()
-    if not hosted_models_enabled(tenant_id=user.get("tenant_id") or user["id"]):
-        return {"services": []}
     tid = user.get("tenant_id") or user["id"]
-    summary = usage_summary(tid)
+    hosted = hosted_models_enabled(tenant_id=tid)
+    summary = usage_summary(tid, hosted=hosted)
     return {"services": get_usage_store().list_services(tid, month=summary.get("period"))}
 
 
@@ -252,22 +254,34 @@ async def hosted_authorize(body: HostedAuthorizeBody, ctx=Depends(automation_con
 
 @router.post("/usage/report")
 async def usage_report(body: UsageReportBody, ctx=Depends(automation_context)):
-    """Record token usage after a hosted inference (agents / workers)."""
+    """Record token usage after hosted or BYOK inference (agents / workers)."""
     require_cloud_commerce()
     enforce_tenant_scope(ctx, body.tenant_id)
-    if body.provider != HOSTED_PROVIDER_ID:
-        raise HTTPException(status_code=400, detail="Only hosted usage is metered here")
     try:
-        summary = report_hosted_usage(
-            body.tenant_id,
-            tokens_in=body.tokens_in,
-            tokens_out=body.tokens_out,
-            model=body.model or None,
-            service=body.service or "unknown",
-            action_id=body.action_id or None,
-            campaign_id=body.campaign_id or None,
-            correlation_id=body.correlation_id or None,
-        )
+        if body.provider == HOSTED_PROVIDER_ID:
+            summary = report_hosted_usage(
+                body.tenant_id,
+                tokens_in=body.tokens_in,
+                tokens_out=body.tokens_out,
+                model=body.model or None,
+                service=body.service or "unknown",
+                action_id=body.action_id or None,
+                campaign_id=body.campaign_id or None,
+                correlation_id=body.correlation_id or None,
+            )
+        else:
+            summary = record_usage(
+                body.tenant_id,
+                tokens_in=body.tokens_in,
+                tokens_out=body.tokens_out,
+                model=body.model or None,
+                provider=body.provider or "byok",
+                service=body.service or "unknown",
+                action_id=body.action_id or None,
+                campaign_id=body.campaign_id or None,
+                correlation_id=body.correlation_id or None,
+                apply_hosted_limits=False,
+            )
     except PermissionError as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc
     return {"status": "ok", "usage": summary}

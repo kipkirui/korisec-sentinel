@@ -83,3 +83,23 @@ def test_byok_plan_cannot_authorize_hosted():
     jwt_auth.update_billing_record(user["id"], plan="cloud")
     with pytest.raises(PermissionError):
         authorize_hosted_call(user["tenant_id"])
+
+
+def test_byok_usage_is_audited_without_hosted_cap():
+    user = jwt_auth.create_user("byok@example.com", "secret12")
+    jwt_auth.update_billing_record(user["id"], plan="cloud")
+    tid = user["tenant_id"]
+    summary = record_usage(
+        tid,
+        tokens_in=2_000_000,
+        tokens_out=2_000_000,
+        service="code-agent",
+        provider="openai",
+        apply_hosted_limits=False,
+    )
+    assert summary["mode"] == "byok"
+    assert summary["blocked"] is False
+    assert summary["token_limit"] is None
+    events = list_usage_events(tid, service="code-agent")
+    assert events["total"] >= 1
+    assert events["events"][0]["provider"] == "openai"

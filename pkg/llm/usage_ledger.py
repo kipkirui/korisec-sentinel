@@ -202,11 +202,13 @@ def record_usage(
     tokens_in: int = 0,
     tokens_out: int = 0,
     model: str | None = None,
+    provider: str | None = None,
     service: str = "unknown",
     action_id: str | None = None,
     campaign_id: str | None = None,
     correlation_id: str | None = None,
     meta: dict[str, Any] | None = None,
+    apply_hosted_limits: bool = True,
 ) -> dict[str, Any]:
     store = get_usage_store()
     row = store.get_state(tenant_id)
@@ -216,7 +218,7 @@ def record_usage(
     row.requests_day += 1
 
     total = row.tokens_in + row.tokens_out
-    if total > monthly_token_limit():
+    if apply_hosted_limits and total > monthly_token_limit():
         row.blocked = True
         row.block_reason = "Monthly hosted token budget exceeded"
 
@@ -231,33 +233,36 @@ def record_usage(
             campaign_id=campaign_id,
             correlation_id=correlation_id,
             model=model,
+            provider=provider or "korisec_hosted",
             event_type="inference",
             meta=meta or {},
         )
     )
-    return usage_summary(tenant_id)
+    return usage_summary(tenant_id, hosted=apply_hosted_limits)
 
 
-def usage_summary(tenant_id: str) -> dict[str, Any]:
+def usage_summary(tenant_id: str, *, hosted: bool = True) -> dict[str, Any]:
     store = get_usage_store()
     row = store.get_state(tenant_id)
     used = row.tokens_in + row.tokens_out
-    limit = monthly_token_limit()
+    limit = monthly_token_limit() if hosted else None
     return {
         "tenant_id": tenant_id,
         "period": row.month,
+        "mode": "hosted" if hosted else "byok",
         "tokens_in": row.tokens_in,
         "tokens_out": row.tokens_out,
         "tokens_total": used,
         "token_limit": limit,
-        "tokens_remaining": max(0, limit - used),
+        "tokens_remaining": max(0, limit - used) if limit is not None else None,
         "requests_month": row.requests_month,
         "requests_day": row.requests_day,
-        "daily_request_limit": DEFAULT_DAILY_REQUEST_LIMIT,
-        "rpm_limit": DEFAULT_RPM_LIMIT,
-        "blocked": row.blocked,
-        "block_reason": row.block_reason or None,
-        "abuse_flags": list(row.abuse_flags[-20:]),
+        "daily_request_limit": DEFAULT_DAILY_REQUEST_LIMIT if hosted else None,
+        "rpm_limit": DEFAULT_RPM_LIMIT if hosted else None,
+        "blocked": bool(row.blocked) if hosted else False,
+        "block_reason": (row.block_reason or None) if hosted else None,
+        "abuse_flags": list(row.abuse_flags[-20:]) if hosted else [],
+        "fair_use": hosted,
     }
 
 
