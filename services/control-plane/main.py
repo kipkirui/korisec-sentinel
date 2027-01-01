@@ -11,14 +11,23 @@ query, control, ingest, and audit (§20).
 from __future__ import annotations
 
 import os
+from pathlib import Path
 
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 
 from api import health, events, campaigns, actions, policy, agents, audit, stream, code, auth, llm
 from deps import bootstrap, teardown
 from pkg.core.commerce import cloud_commerce_enabled
+
+try:
+    from dotenv import load_dotenv
+
+    load_dotenv(Path("/opt/korisec/cloud.env"), override=False)
+except Exception:
+    pass
 
 
 @asynccontextmanager
@@ -63,6 +72,16 @@ app.include_router(agents.router, prefix="/agents", tags=["agents"])
 app.include_router(audit.router, prefix="/audit", tags=["audit"])
 app.include_router(stream.router, prefix="/stream", tags=["streams"])
 app.include_router(auth.router, prefix="/auth", tags=["auth"])
+
+
+@app.get("/api/auth/google/callback")
+async def legacy_google_callback(request: Request):
+    """Keep the Google OAuth redirect URI already registered for api.korisec.com."""
+    qs = request.url.query
+    target = "/auth/google/callback"
+    if qs:
+        target = f"{target}?{qs}"
+    return RedirectResponse(target, status_code=307)
 if cloud_commerce_enabled():
     from api import billing
 
