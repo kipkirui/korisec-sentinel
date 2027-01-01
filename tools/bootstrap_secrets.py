@@ -9,6 +9,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import sys
 from pathlib import Path
 
@@ -16,7 +17,13 @@ _REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
-from pkg.auth.bootstrap import bootstrap_secrets_dir  # noqa: E402
+# Load helpers without importing pkg.auth (that package pulls FastAPI).
+_bootstrap_path = _REPO_ROOT / "pkg" / "auth" / "bootstrap.py"
+_spec = importlib.util.spec_from_file_location("korisec_bootstrap", _bootstrap_path)
+_bootstrap = importlib.util.module_from_spec(_spec)
+assert _spec.loader is not None
+_spec.loader.exec_module(_bootstrap)
+bootstrap_secrets_dir = _bootstrap.bootstrap_secrets_dir
 
 
 def main() -> int:
@@ -34,22 +41,23 @@ def main() -> int:
 
     compose_dir = args.secrets_dir.parent
     env_path = compose_dir / ".env"
+    example = compose_dir / ".env.example"
     pg_pass = written.get("korisec_postgres_password", "")
-    if pg_pass and (not env_path.exists() or args.overwrite):
-        example = compose_dir / ".env.example"
-        template = example.read_text(encoding="utf-8") if example.is_file() else ""
-        if "KORISEC_POSTGRES_PASSWORD=" in template:
-            lines = []
-            for line in template.splitlines():
-                if line.startswith("KORISEC_POSTGRES_PASSWORD="):
-                    lines.append(f"KORISEC_POSTGRES_PASSWORD={pg_pass}")
-                else:
-                    lines.append(line)
-            env_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    elif pg_pass and env_path.is_file() and "KORISEC_CONTROL_PLANE_PORT=" not in env_path.read_text(encoding="utf-8"):
-        with env_path.open("a", encoding="utf-8") as f:
-            f.write("\nKORISEC_CONTROL_PLANE_PORT=18080\nKORISEC_INGEST_PORT=18081\nKORISEC_UI_PORT=8088\n")
-            print(f"Wrote {env_path} (Postgres password synced with .secrets/)\n")
+    if not env_path.exists() and example.is_file():
+        env_path.write_text(example.read_text(encoding="utf-8"), encoding="utf-8")
+    if pg_pass and env_path.is_file():
+        lines = []
+        found = False
+        for line in env_path.read_text(encoding="utf-8").splitlines():
+            if line.startswith("KORISEC_POSTGRES_PASSWORD="):
+                lines.append(f"KORISEC_POSTGRES_PASSWORD={pg_pass}")
+                found = True
+            else:
+                lines.append(line)
+        if not found:
+            lines.append(f"KORISEC_POSTGRES_PASSWORD={pg_pass}")
+        env_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        print(f"Synced Postgres password into {env_path}")
 
     print("Secrets written (save these — they are not sent to KoriSec Cloud):\n")
     for name, value in written.items():
@@ -57,9 +65,11 @@ def main() -> int:
             continue
         print(f"  {name}: {value[:12]}…" if len(value) > 16 else f"  {name}: {value}")
     print("\nNext:")
-    print("  1. docker compose up (control plane reads *_FILE paths from .secrets/)")
-    print("  2. Optional: set OPENROUTER_API_KEY in .env for one-key LLM access")
-    print("  3. Create a dashboard user via /auth/signup or KORISEC_BOOTSTRAP_ADMIN_* env")
+    print("  1. docker compose up -d --build  (control plane reads *_FILE paths from .secrets/)")
+    print("  2. python3 ../../tools/smoke_deploy.py")
+    print("  3. Optional: set OPENROUTER_API_KEY in .env, then recreate Compose")
+    print("  4. Open the UI on KORISEC_UI_PORT (example: http://localhost:8088)")
+    print("  5. Create a dashboard user via POST /auth/signup or KORISEC_BOOTSTRAP_ADMIN_*")
     return 0
 
 

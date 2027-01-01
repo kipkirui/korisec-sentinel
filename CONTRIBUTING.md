@@ -26,12 +26,12 @@ Run the stack locally:
 ```bash
 cd deploy/docker-compose
 cp .env.example .env
-python ../../tools/bootstrap_secrets.py
-docker compose up -d
-python ../../tools/smoke_deploy.py
+python3 ../../tools/bootstrap_secrets.py
+docker compose up -d --build
+python3 ../../tools/smoke_deploy.py
 ```
 
-Control plane API (default): `http://localhost:8080`. Engine UI: `http://localhost:8088` (or ports from `.env`).
+Control plane API (example `.env`): `http://localhost:18080`. Engine UI: `http://localhost:8088` (or ports from `.env`).
 
 ## Tests
 

@@ -39,6 +39,7 @@ from pkg.cloud_google import (
 )
 from pkg.cloud_mail import send_password_reset_email, send_verification_email
 from pkg.cloud_turnstile import public_turnstile_config, verify_turnstile
+from pkg.core.commerce import cloud_commerce_enabled
 
 logger = logging.getLogger("korisec.api.auth")
 router = APIRouter()
@@ -116,10 +117,20 @@ async def signup(body: SignupBody, request: Request):
             status_code=400,
             detail="password must be at least 8 characters and include letters and numbers",
         )
+    # Self-host installs have no mailbox requirement. Cloud still verifies email.
+    self_hosted = not cloud_commerce_enabled()
     try:
-        user = create_user(email, body.password, email_verified=False)
+        user = create_user(email, body.password, email_verified=self_hosted)
     except ValueError:
         raise HTTPException(status_code=409, detail="user already exists")
+    if self_hosted:
+        access = issue_token(user)
+        return {
+            "status": "ok",
+            "user": user,
+            "access_token": access,
+            "token_type": "bearer",
+        }
     token = secrets.token_urlsafe(32)
     store_email_token(user["id"], "verify", token, VERIFY_HOURS * 3600)
     try:
@@ -140,7 +151,7 @@ async def login(body: LoginBody, request: Request):
     user = authenticate(body.email, body.password)
     if user is None:
         raise HTTPException(status_code=401, detail="invalid email or password")
-    if not user.get("email_verified"):
+    if cloud_commerce_enabled() and not user.get("email_verified"):
         raise HTTPException(
             status_code=403,
             detail="Verify your email before signing in. Check your inbox for the link.",

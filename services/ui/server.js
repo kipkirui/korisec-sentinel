@@ -1,65 +1,91 @@
-// Phase 0/1 UI server — serves the dashboard static files and proxies
-// SSE streams to the control plane API.
+// Self-host UI: serve the dashboard and proxy API/SSE traffic to the control plane.
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
 
 const PORT = process.env.PORT || 80;
 const UI_DIR = path.join(__dirname);
+const API_BASE = process.env.KORISEC_API_BASE || "http://control-plane:8080";
 
-const server = http.createServer((req, res) => {
-  let url = req.url === "/" ? "/index.html" : req.url;
-  const filePath = path.join(UI_DIR, url);
-
-  // Serve static files from the UI directory.
-  fs.readFile(filePath, (err, content) => {
-    if (err) {
-      if (err.code === "ENOENT") {
-        // Fallback: proxy SSE or API to control plane if requested.
-        if (url.startsWith("/api") || url.startsWith("/stream")) {
-          proxyReq(req, res);
-          return;
-        }
-        res.writeHead(404, { "Content-Type": "text/plain" });
-        res.end("Not found");
-        return;
-      }
-      res.writeHead(500);
-      res.end("Server error");
-      return;
-    });
-
-    const ext = path.extname(filePath);
-    const contentType = ext === ".html" ? "text/html" : ext === ".js" ? "application/javascript" : ext === ".css" ? "text/css" : "text/plain";
-    res.writeHead(200, { "Content-Type": contentType });
-    res.end(content);
-  });
-});
-
-function proxyReq(req, res) {
-  const target = process.env.KORISEC_API_BASE || "http://control-plane:8080";
-  const url = new URL(req.url, target);
-  const options = {
-    hostname: url.hostname,
-    port: url.port,
-    path: url.pathname + url.search,
-    method: req.method,
-    headers: req.headers,
-  };
-  const proxyReq = require("http").request(options, (proxyRes) => {
-    res.writeHead(proxyRes.statusCode, proxyRes.headers);
-    proxyRes.pipe(res);
-  });
-  proxyReq.on("error", (e) => {
-    res.writeHead(502, { "Content-Type": "text/plain" });
-    res.end("Proxy error: " + e.message);
-  });
-  if (req.method === "POST" || req.method === "PUT") {
-    req.pipe(proxyReq);
-  } else {
-    proxyReq.end();
+function loadApiKey() {
+  const direct = (process.env.KORISEC_API_KEY || "").trim();
+  if (direct) return direct;
+  const filePath = (process.env.KORISEC_API_KEY_FILE || "").trim();
+  if (!filePath) return "";
+  try {
+    return fs.readFileSync(filePath, "utf8").trim();
+  } catch {
+    return "";
   }
 }
+
+const API_KEY = loadApiKey();
+
+function contentType(filePath) {
+  const ext = path.extname(filePath);
+  if (ext === ".html") return "text/html; charset=utf-8";
+  if (ext === ".js") return "application/javascript; charset=utf-8";
+  if (ext === ".css") return "text/css; charset=utf-8";
+  if (ext === ".json") return "application/json; charset=utf-8";
+  if (ext === ".svg") return "image/svg+xml";
+  if (ext === ".png") return "image/png";
+  return "text/plain; charset=utf-8";
+}
+
+function proxyReq(req, res) {
+  const target = new URL(req.url, API_BASE);
+  const headers = { ...req.headers, host: target.host };
+  if (API_KEY && !headers.authorization) {
+    headers.authorization = `Bearer ${API_KEY}`;
+  }
+  const upstream = http.request(
+    {
+      hostname: target.hostname,
+      port: target.port || 80,
+      path: target.pathname + target.search,
+      method: req.method,
+      headers,
+    },
+    (proxyRes) => {
+      res.writeHead(proxyRes.statusCode || 502, proxyRes.headers);
+      proxyRes.pipe(res);
+    }
+  );
+  upstream.on("error", (err) => {
+    res.writeHead(502, { "Content-Type": "text/plain; charset=utf-8" });
+    res.end("Proxy error: " + err.message);
+  });
+  if (req.method === "GET" || req.method === "HEAD") {
+    upstream.end();
+  } else {
+    req.pipe(upstream);
+  }
+}
+
+const server = http.createServer((req, res) => {
+  const urlPath = decodeURIComponent((req.url || "/").split("?")[0]);
+  const relative = urlPath === "/" ? "/index.html" : urlPath;
+  const filePath = path.normalize(path.join(UI_DIR, relative));
+  if (!filePath.startsWith(UI_DIR)) {
+    res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
+    res.end("Forbidden");
+    return;
+  }
+
+  fs.readFile(filePath, (err, content) => {
+    if (!err) {
+      res.writeHead(200, { "Content-Type": contentType(filePath) });
+      res.end(content);
+      return;
+    }
+    if (err.code === "ENOENT") {
+      proxyReq(req, res);
+      return;
+    }
+    res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
+    res.end("Server error");
+  });
+});
 
 server.listen(PORT, () => {
   console.log(`KoriSec UI listening on :${PORT}`);

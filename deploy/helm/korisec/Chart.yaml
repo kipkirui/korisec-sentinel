@@ -12,7 +12,7 @@ keywords:
   - swarm
 home: https://korisec.com
 sources:
-  - https://github.com/KoriSec/v2
+  - https://github.com/kipkirui/korisec-sentinel
 maintainers:
   - name: KoriSec
     url: https://korisec.com

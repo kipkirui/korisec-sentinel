@@ -28,17 +28,20 @@ The authoritative product and engineering plan is [`project_plan.md`](../project
 ## Quick start (Docker Compose)
 
 ```bash
-cd deploy/docker-compose
+git clone https://github.com/kipkirui/korisec-sentinel.git
+cd korisec-sentinel/deploy/docker-compose
 cp .env.example .env
-# edit .env with your secrets and LLM provider keys
-docker compose up -d
+python3 ../../tools/bootstrap_secrets.py
+docker compose up -d --build
+python3 ../../tools/smoke_deploy.py
 ```
 
-This brings up Postgres, Redis, the control plane, ingest API, agent worker,
-UI, and honeypot. The UI is at `http://localhost:80`, the API at
-`http://localhost:8080`.
+This brings up Postgres, Redis, the control plane, ingest API, an agent worker,
+and the engine UI. With the example `.env`, the UI is at `http://localhost:8088`
+and the API at `http://localhost:18080`. Full steps: [install.md](install.md).
 
 ## Support
 
-- Issues: https://github.com/KoriSec/v2/issues
-- Docs site: https://korisec.com
+- Issues: https://github.com/kipkirui/korisec-sentinel/issues
+- Product site: https://korisec.com
+- Self-host guide: https://korisec.com/deploy/

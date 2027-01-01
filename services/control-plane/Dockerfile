@@ -12,6 +12,7 @@ COPY services/control-plane/requirements.txt /app/services/control-plane/require
 RUN pip install --no-cache-dir -r /app/services/control-plane/requirements.txt
 
 COPY pkg /app/pkg
+COPY schemas /app/schemas
 COPY services/control-plane /app/services/control-plane
 
 ENV PYTHONPATH=/app

@@ -31,13 +31,13 @@ Product and engineering details: [`project_plan.md`](project_plan.md). Architect
 git clone https://github.com/kipkirui/korisec-sentinel.git
 cd korisec-sentinel/deploy/docker-compose
 cp .env.example .env
-python ../../tools/bootstrap_secrets.py
+python3 ../../tools/bootstrap_secrets.py
 # optional: set OPENROUTER_API_KEY in .env
-docker compose up -d
-python ../../tools/smoke_deploy.py
+docker compose up -d --build
+python3 ../../tools/smoke_deploy.py
 ```
 
-- Control plane: `http://localhost:8080` (override with `KORISEC_CONTROL_PLANE_PORT` in `.env`)
+- Control plane: `http://localhost:18080` (override with `KORISEC_CONTROL_PLANE_PORT` in `.env`)
 - Engine UI: `http://localhost:8088` (`KORISEC_UI_PORT`)
 
 Full install, ports, and LLM setup: **[docs/install.md](docs/install.md)**.

@@ -3,13 +3,11 @@
 #
 #   cd deploy/docker-compose
 #   cp .env.example .env
-#   python ../../tools/bootstrap_secrets.py
-#   docker compose up -d
+#   python3 ../../tools/bootstrap_secrets.py
+#   docker compose up -d --build
 #
 # App service images are placeholders until Phase 0 Dockerfiles land in
 # services/* and agents/*. Build contexts point at those directories.
-
-version: "3.8"
 
 services:
   ###########################################################################
@@ -71,6 +69,15 @@ services:
       KORISEC_JWT_SECRET_FILE: /run/secrets/korisec_jwt_secret
       LLM_ROUTER_MASTER_KEY_FILE: /run/secrets/llm_router_master_key
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      QWEN_API_KEY: ${QWEN_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      GLM_API_KEY: ${GLM_API_KEY:-}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-}
+      KORISEC_BOOTSTRAP_ADMIN_EMAIL: ${KORISEC_BOOTSTRAP_ADMIN_EMAIL:-}
+      KORISEC_BOOTSTRAP_ADMIN_PASSWORD: ${KORISEC_BOOTSTRAP_ADMIN_PASSWORD:-}
       KORISEC_CLOUD_MODE: ${KORISEC_CLOUD_MODE:-false}
       KORISEC_PLATFORM_LLM_API_KEY: ${KORISEC_PLATFORM_LLM_API_KEY:-}
       KORISEC_HOSTED_MONTHLY_TOKEN_LIMIT: ${KORISEC_HOSTED_MONTHLY_TOKEN_LIMIT:-3000000}
@@ -154,12 +161,18 @@ services:
       context: ../../services/ui
       dockerfile: Dockerfile
     container_name: korisec-ui
+    depends_on:
+      control-plane:
+        condition: service_started
     environment:
       KORISEC_API_BASE: http://control-plane:8080
+      KORISEC_API_KEY_FILE: /run/secrets/korisec_api_key
     networks:
       - korisec
     ports:
       - "${KORISEC_UI_PORT:-8088}:80"
+    secrets:
+      - korisec_api_key
 
   honeypot:
     profiles: ["optional"]

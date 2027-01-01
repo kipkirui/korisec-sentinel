@@ -45,9 +45,11 @@ def main() -> int:
     base = os.getenv("KORISEC_API_BASE", "http://127.0.0.1:18080").rstrip("/")
     secrets = Path(__file__).resolve().parents[1] / "deploy" / "docker-compose" / ".secrets"
     api_key_path = secrets / "korisec_api_key"
-    api_key = os.getenv("KORISEC_API_KEY", "")
-    if not api_key and api_key_path.is_file():
+    api_key = ""
+    if api_key_path.is_file():
         api_key = api_key_path.read_text(encoding="utf-8").strip()
+    if not api_key:
+        api_key = os.getenv("KORISEC_API_KEY", "")
 
     failed = 0
 
@@ -81,7 +83,11 @@ def main() -> int:
     if api_key:
         op = {"Authorization": f"Bearer {api_key}"}
         code, providers = _get(f"{base}/llm/providers", op)
-        check("GET /llm/providers", code == 200 and "providers" in providers, f"{len(providers.get('providers', []))} providers")
+        check(
+            "GET /llm/providers",
+            code == 200 and "providers" in providers,
+            f"http={code} count={len(providers.get('providers', []))}",
+        )
         code, campaigns = _get(f"{base}/campaigns", op)
         check("GET /campaigns", code == 200, f"count={campaigns.get('count')}")
     else:
@@ -90,6 +96,17 @@ def main() -> int:
     ingest_port = os.getenv("KORISEC_INGEST_PORT", "18081")
     code, ing = _get(f"http://127.0.0.1:{ingest_port}/health")
     check("ingest GET /health", code == 200)
+
+    ui_port = os.getenv("KORISEC_UI_PORT", "8088")
+    try:
+        req = urllib.request.Request(f"http://127.0.0.1:{ui_port}/")
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            ui_ok = resp.status == 200 and b"KoriSec" in resp.read()
+        check("UI GET /", ui_ok)
+        code, ui_health = _get(f"http://127.0.0.1:{ui_port}/health")
+        check("UI proxy GET /health", code == 200 and ui_health.get("status") == "ok", str(ui_health))
+    except Exception as exc:
+        check("UI GET /", False, str(exc))
 
     print()
     if failed:

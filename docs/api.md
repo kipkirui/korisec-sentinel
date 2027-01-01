@@ -2,8 +2,8 @@
 
 The control plane HTTP API is the operator and automation boundary (§20).
 
-Base URL: `http://<host>:8080/api/v1` (relative paths shown below).
-Auth: `Authorization: Bearer <api_key>` for automation; OIDC session cookie for UI.
+Base URL (Compose example `.env`): `http://localhost:18080`. Paths below are relative to that origin (`/health`, `/campaigns`, …), not `/api/v1`.
+Auth: `Authorization: Bearer <api_key>` for automation; JWT from `POST /auth/signup` or `POST /auth/login` for dashboard users.
 
 ## Health & metadata
 
