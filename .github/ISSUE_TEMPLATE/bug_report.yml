@@ -1,0 +1,51 @@
+name: Bug report
+description: Something broken in the self-hosted engine
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. For **security** issues, use [private advisories](https://github.com/kipkirui/korisec-sentinel/security/advisories/new) instead.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: From `VERSION`, `/version` API, or git tag
+      placeholder: "0.1.2"
+    validations:
+      required: true
+  - type: dropdown
+    id: deploy
+    attributes:
+      label: Deployment
+      options:
+        - Docker Compose
+        - Helm / Kubernetes
+        - Local dev (uvicorn / agents only)
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: Minimal steps
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / screenshots
+      description: Redact secrets and API keys

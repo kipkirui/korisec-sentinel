@@ -1,0 +1,7 @@
+# Local development and CI (see CONTRIBUTING.md)
+pytest>=8.0
+psycopg2-binary>=2.9
+redis>=5.0
+jsonschema>=4.20
+pip-audit>=2.7
+flask>=3.0

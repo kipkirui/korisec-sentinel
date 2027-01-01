@@ -1,6 +1,6 @@
 # KoriSec — AI cybersecurity that fights back
 
-**Product:** [korisec.com](https://korisec.com) — open-source, self-hosted **Defense Agentic Swarm** — the **Postiz of cybersecurity**: instead of connecting social media platforms, you connect AI models; instead of scheduling posts, KoriSec scans repos, detects attacks, and auto-remediates threats.  
+**Product:** [korisec.com](https://korisec.com) — open-source, self-hosted **Defense Agentic Swarm**: connect AI models and code repositories; agents scan repos, detect attacks in real time, and auto-remediate threats under your policy.  
 **Document version:** 1.1  
 **Last updated:** 2026-12-31
 
@@ -49,7 +49,7 @@ The intended outcome: defense becomes an autonomous, self-improving **software f
 
 ## 2. What we are building
 
-A **defense agentic swarm** is a coordinated group of specialized AI agents that continuously monitor, analyze, adapt, and respond to attacks in real time. Think of it as **Postiz for cybersecurity**: instead of connecting social media accounts and scheduling posts, you connect AI model providers and repository scan targets, and the agents "defend" on your behalf — scanning code, detecting attacks, and auto-remediating vulnerabilities.
+A **defense agentic swarm** is a coordinated group of specialized AI agents that continuously monitor, analyze, adapt, and respond to attacks in real time. You connect **AI model providers** and **repository scan targets**; agents defend on your behalf—scanning code, detecting attacks, and auto-remediating vulnerabilities within policy and approval guardrails.
 
 KoriSec is offered two ways: as a **hosted cloud platform** (KoriSec Cloud, managed control plane) and as **open-source self-hosted software** (Apache 2.0, one-command Docker Compose install). You own your models, logs, and keys either way.
 

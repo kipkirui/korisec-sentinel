@@ -9,7 +9,7 @@ stay in sync without forking core code.
 | Repo | Visibility | What it contains |
 |------|------------|------------------|
 | `korisec` (this repo) | Public / OSS | Core engine: `pkg/`, `services/`, `sensors/`, `schemas/`, `deploy/helm/korisec/`, `tools/korisec-cli/`. Published as Docker images + Helm chart. |
-| `korisec-cloud` | Private | Marketing + SOC dashboard (`saas/`), billing UI, Cloud compose overlay. https://github.com/kipkirui/korisec-cloud — consumes engine images/chart; does **not** copy agent/schema source. |
+| `korisec-cloud` | Private (internal) | Marketing + SOC dashboard, billing UI, Cloud compose overlay — consumes engine images/chart; does **not** copy agent/schema source. |
 
 ## Single source of truth
 

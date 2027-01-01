@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/kipkirui/korisec-sentinel/security/advisories/new
+    about: Report privately — do not use public issues for security bugs.
+  - name: KoriSec Cloud (hosted)
+    url: https://korisec.com
+    about: Billing, signup, and managed Cloud support — not this OSS engine repo.

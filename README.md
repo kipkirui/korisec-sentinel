@@ -1,99 +1,101 @@
 # KoriSec — AI cybersecurity that fights back
 
-The **Postiz of cybersecurity**: instead of connecting social media platforms, you connect AI models. Instead of scheduling posts, KoriSec continuously scans your repositories, detects attacks in real time, and auto-remediates threats — with you in control via Fight Mode.
+[![CI](https://github.com/kipkirui/korisec-sentinel/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/kipkirui/korisec-sentinel/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+[![Python](https://img.shields.io/badge/python-3.11+-blue.svg)](CONTRIBUTING.md)
 
-Open-source, self-hosted multi-agent system that continuously monitors, analyzes, adapts, and responds to automated and swarm-style attacks in real time. See [`project_plan.md`](project_plan.md) for the authoritative product and engineering plan.
+Open-source, **self-hosted** multi-agent system that monitors, analyzes, and responds to automated and swarm-style attacks in real time—with you in control via **Fight Mode**. No vendor telemetry by default.
 
-## What it is
-
-KoriSec combines an always-on sensing layer, analysis/correlation agents, a policy-driven orchestration layer ("Fight Mode"), action agents that can block, deceive, patch, and deploy, and a continuous improvement/red-teaming loop — all self-hosted, with no vendor telemetry by default.
-
-**Core model:** connect AI models (OpenRouter gateway, or direct OpenAI/Anthropic/Ollama/Qwen/DeepSeek/Gemini…) to your repositories (GitHub, GitLab, Gitea). Agents read your code during active attacks, find the vulnerability being probed, draft patches with tests, and deploy — detect → analyze → code fix → deploy in one loop.
-
-## Deployment: hosted cloud or open-source self-hosted
+**Model:** connect AI providers (OpenRouter or direct APIs) and your git forges; agents correlate attacks, reason over code, draft patches, and execute policy-approved defenses.
 
 | Profile | Description |
 |---------|-------------|
-| **KoriSec Cloud (hosted)** | Managed control plane + dashboard. From $49/mo. Zero ops. |
-| **Self-hosted (open source)** | Apache 2.0. One-command Docker Compose install. Bring your own models, keys, and logs. Air-gapped / local-model mode available. |
+| **Self-hosted (this repo)** | Apache 2.0 engine. Docker Compose or Helm. BYO models, keys, and infrastructure. |
+| **KoriSec Cloud (hosted)** | Managed offering at [korisec.com](https://korisec.com) — separate product; UI and billing are **not** in this repository. |
 
-## Open-core split
+Product and engineering details: [`project_plan.md`](project_plan.md). Architecture boundary (open core): [`docs/open-core-boundary.md`](docs/open-core-boundary.md).
 
-The **engine** (this repo, Apache 2.0) is separate from **KoriSec Cloud** (private): marketing, dashboard, billing UI, and commerce deploy. Cloud source: **https://github.com/kipkirui/korisec-cloud** (access required). Boundary: [`docs/open-core-boundary.md`](docs/open-core-boundary.md).
+## Features
 
-## Repository layout (§19)
+- Multi-agent pipeline: sensors → analysis → policy / Fight Mode → block, deceive, patch, notify
+- LLM router with capability tags, failover, and encrypted provider keys at rest
+- Control plane HTTP API, audit log, kill switch, JSON Schema–validated events
+- Docker Compose (single-node) and Helm chart (Kubernetes) assets
+- Optional Go eBPF / log collectors under `sensors/`
 
-```
-korisec/
-├── LICENSE
-├── README.md
-├── project_plan.md
-├── korisec.yaml.example
-├── schemas/              # canonical JSON Schema ($id → korisec.com)
-├── docs/                 # self-host docs (mirrored selectively to korisec.com)
-├── deploy/
-│   ├── docker-compose/   # Phase 0–1 single-node stack
-│   ├── helm/korisec/     # Phase 4 Kubernetes
-│   └── terraform/        # optional reference modules (BYO cloud)
-├── pkg/                  # shared libraries (core, bus, memory, policy, audit, llm, authn)
-├── services/             # control-plane, ingest, ui
-├── agents/               # one deployable worker per role
-├── integrations/         # plugins (WAF, IdP, forge, notify)
-├── sensors/              # optional Go/Rust collectors
-├── playbooks/            # bundled detection/response YAML
-├── tests/                # contract, e2e, redteam-fixtures
-├── tools/                # korisec-cli, schema-publish
-└── .github/workflows/    # CI, image build, security scan
-```
+## Quick start
 
-## Quick start (Phase 0–1, Docker Compose)
+**Prerequisites:** [Docker](https://docs.docker.com/get-docker/) with Compose, Python 3.11+ (for bootstrap and tests).
 
-**Self-hosted** (no Cloud account; secrets generated locally):
 ```bash
-cd deploy/docker-compose
+git clone https://github.com/kipkirui/korisec-sentinel.git
+cd korisec-sentinel/deploy/docker-compose
 cp .env.example .env
-python ../../tools/bootstrap_secrets.py   # operator key + JWT secret + LLM router key
-# optional: set OPENROUTER_API_KEY in .env (one key, many models)
+python ../../tools/bootstrap_secrets.py
+# optional: set OPENROUTER_API_KEY in .env
 docker compose up -d
+python ../../tools/smoke_deploy.py
 ```
 
-**Hosted (KoriSec Cloud):** sign up at [korisec.com/auth/signup](https://korisec.com/auth/signup) for a 14-day trial — managed control plane, zero ops.
+- Control plane: `http://localhost:8080` (override with `KORISEC_CONTROL_PLANE_PORT` in `.env`)
+- Engine UI: `http://localhost:8088` (`KORISEC_UI_PORT`)
 
-This brings up Postgres, Redis, the control plane, ingest API, an optional
-LLM router, the agent worker, UI, and honeypot. See
-[§19.3](project_plan.md#193-runtime-processes-docker-compose-v1) for the
-container map and [§20](project_plan.md#20-control-plane-api-surface) for the
-control plane API.
+Full install, ports, and LLM setup: **[docs/install.md](docs/install.md)**.
 
-## Configuration
+## Documentation
 
-Copy `korisec.yaml.example` to `korisec.yaml` and adjust repos to protect,
-integrations enabled, policy paths, and model routes. Secrets (LLM keys,
-forge PATs, WAF tokens) should be provided via Docker/Kubernetes secrets or
-an external vault — never committed to git.
+| Doc | Topic |
+|-----|--------|
+| [docs/install.md](docs/install.md) | Compose, secrets, smoke test |
+| [docs/configuration.md](docs/configuration.md) | `korisec.yaml` |
+| [docs/security.md](docs/security.md) | Threat model, kill switch |
+| [docs/api.md](docs/api.md) | Control plane API |
+| [docs/agents.md](docs/agents.md) | Agent roles |
+| [docs/hosted-llm.md](docs/hosted-llm.md) | LLM routing (self-host) |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Dev setup, tests, PRs |
+| [SECURITY.md](SECURITY.md) | Vulnerability reporting |
 
-## Schemas
+Schemas: `schemas/` (Draft 2020-12, `$id` at korisec.com). OpenAPI: `/openapi.json` on a running control plane.
 
-All event/action objects live under `schemas/` as JSON Schema Draft
-2020-12 files, versioned and synced to `korisec.com/schemas/`. Validate bus
-messages against these schemas at the ingress boundary (Phase 0 gate,
-[§21.7](project_plan.md#217-security-acceptance-criteria-per-phase)).
+## Repository layout
 
-## Phased roadmap
+```
+├── LICENSE, NOTICE          # Apache 2.0
+├── pkg/                     # core, bus, policy, audit, llm, auth
+├── services/                # control-plane, ingest, ui
+├── agents/                  # deployable workers
+├── deploy/docker-compose/   # recommended eval stack
+├── deploy/helm/korisec/     # Kubernetes
+├── schemas/                 # canonical event/action models
+├── tests/                   # unit, contract, e2e fixtures
+├── tools/                   # cli, bootstrap, version bump
+└── docs/
+```
 
-- **Phase 0** — Foundations: monorepo, CI, license, agent skeleton, LLM router v1, policy engine v1, Docker Compose install.
-- **Phase 1** — MVP sensing + blocking: survive Christmas-style OTP/VPN/proxy waves.
-- **Phase 2** — Code-aware defense: Sentinel → Hypothesis → Patcher → deploy in <1 hour.
-- **Phase 3** — Full swarm + red team.
-- **Phase 4** — Production hardening: Kubernetes operator + Helm, air-gapped mode, external audit.
+## Development
+
+```bash
+pip install -r requirements-dev.txt
+pytest tests/    # see CONTRIBUTING.md for Postgres/Redis env
+```
+
+See **[CONTRIBUTING.md](CONTRIBUTING.md)** for branch workflow, code of conduct, and review expectations.
 
 ## Security
 
-KoriSec is a high-privilege automation system. Review the threat model,
-guardrails, and kill-switch procedure in
-[§21](project_plan.md#21-threat-model--securing-korisec) before production
-use. Do not commit secrets to this repository.
+KoriSec is high-privilege automation. Read [docs/security.md](docs/security.md) and [§21](project_plan.md#21-threat-model--securing-korisec) before production. Report vulnerabilities via **[SECURITY.md](SECURITY.md)** (private disclosure).
+
+## Roadmap
+
+Phases 0–4 (foundations → sensing/blocking → code-aware defense → full swarm/red team → production K8s) are outlined in [project_plan.md](project_plan.md).
 
 ## License
 
-Apache 2.0 — see [LICENSE](LICENSE).
+Licensed under the [Apache License, Version 2.0](LICENSE). See [NOTICE](NOTICE) for copyright attribution.
+
+**Trademark:** “KoriSec” and associated logos are trademarks of the project owners; Apache 2.0 does not grant trademark rights.
+
+## Community
+
+- [Code of Conduct](CODE_OF_CONDUCT.md)
+- [Issues](https://github.com/kipkirui/korisec-sentinel/issues) · [Pull requests](https://github.com/kipkirui/korisec-sentinel/pulls)
