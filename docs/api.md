@@ -14,6 +14,34 @@ Auth: `Authorization: Bearer <api_key>` for automation; JWT from `POST /auth/sig
 | GET | `/version` | Build version |
 | GET | `/openapi.json` | OpenAPI spec |
 
+## Protected sites
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/sites` | List tenant sites |
+| POST | `/sites` | Attach a hostname and origin |
+| GET | `/sites/{id}` | Site, recent watcher events, blocks |
+| PATCH | `/sites/{id}` | Name, hostname, origin, mode, or `auto_escalate`. A hostname change requires DNS verification again |
+| DELETE | `/sites/{id}` | Stop watching and remove the site |
+| POST | `/sites/{id}/verify` | Check the DNS TXT ownership record |
+| POST | `/sites/{id}/tls` | Issue a Let's Encrypt certificate when the hostname A-records to the origin |
+| POST | `/sites/{id}/inventory` | Discover live subdomains on the verified zone. Unwatched names are findings; they are not attached automatically |
+| GET/POST | `/repos` | List or connect GitHub repositories |
+| POST | `/repos/github/oauth/start` | Start Login with GitHub for private repository access |
+| GET | `/repos/github/oauth/callback` | Finish Login with GitHub and store repository access |
+| POST | `/sites/{id}/probe` | Dashboard probe that opens a campaign |
+| GET/PUT | `/alerts/settings` | Email, Slack, and webhook delivery |
+| GET | `/alerts` | In-dashboard alert inbox |
+| POST | `/actions/decide` | One-time signed Approve/Deny link |
+| GET | `/sites/{id}/edge-policy` | Watcher policy (site token) |
+| POST | `/events` | Watcher ingest (site token or automation key) |
+
+A confirmed campaign tightens rate limits and challenge scope. If `auto_escalate` is on, a high-severity campaign raises `under_attack`. After a quiet window the site returns to its baseline mode.
+
+Hosted HTTPS needs a certificate for the customer hostname. After TXT verification, point the hostname A record at 15.235.147.167 and the edge issues Let's Encrypt. Until that certificate exists, HTTP still reaches the watcher and HTTPS will not match the customer name. If the customer keeps Cloudflare on their zone, their certificate stays in front and the Cloudflare origin should be watch.korisec.com. The site origin URL is the customer's current app server. Lab names such as `*.local` skip public certificates.
+
+The watcher covers the hostname that was attached. `example.com` does not automatically include `api.example.com`. After verification, scan the zone to list live subdomains. Attach each name that should be in path, or attach `*.example.com` to watch the zone suffix. Private GitHub repositories use Login with GitHub. After approval, pick the repositories KoriSec may read. GitLab and Gitea connect later.
+
 ## Event ingest (§20.3)
 
 | Method | Path | Description |

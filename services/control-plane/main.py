@@ -10,6 +10,7 @@ query, control, ingest, and audit (§20).
 
 from __future__ import annotations
 
+import asyncio
 import os
 from pathlib import Path
 
@@ -18,7 +19,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 
-from api import health, events, campaigns, actions, policy, agents, audit, stream, code, auth, llm
+from api import health, events, campaigns, actions, policy, agents, audit, stream, code, auth, llm, sites, alerts, repos
 from deps import bootstrap, teardown
 from pkg.core.commerce import cloud_commerce_enabled
 
@@ -30,10 +31,27 @@ except Exception:
     pass
 
 
+async def _recover_loop() -> None:
+    from pkg.detect.recover import tick_sites
+
+    while True:
+        await asyncio.sleep(30)
+        try:
+            tick_sites()
+        except Exception:
+            pass
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await bootstrap()
+    recover = asyncio.create_task(_recover_loop())
     yield
+    recover.cancel()
+    try:
+        await recover
+    except asyncio.CancelledError:
+        pass
     await teardown()
 
 
@@ -65,6 +83,9 @@ app.add_middleware(
 # Route mounts — each module exposes a `router` (fastapi.APIRouter).
 app.include_router(health.router, tags=["health"])
 app.include_router(events.router, prefix="/events", tags=["event ingest"])
+app.include_router(sites.router, prefix="/sites", tags=["protected sites"])
+app.include_router(repos.router, prefix="/repos", tags=["repositories"])
+app.include_router(alerts.router, prefix="/alerts", tags=["alerts"])
 app.include_router(campaigns.router, prefix="/campaigns", tags=["campaigns"])
 app.include_router(actions.router, prefix="/actions", tags=["defense actions"])
 app.include_router(policy.router, prefix="", tags=["policy & fight mode"])

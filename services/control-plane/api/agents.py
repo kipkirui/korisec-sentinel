@@ -12,7 +12,7 @@ from typing import Any, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from deps import get_audit
-from api.auth_deps import require_automation, require_admin
+from api.auth_deps import require_automation, require_admin, require_dashboard_user
 
 router = APIRouter()
 
@@ -22,9 +22,27 @@ _kill_switch = False
 
 
 @router.get("")
-async def list_agents():
+async def list_agents(user: dict = Depends(require_dashboard_user)):
     """Registered workers, role, last heartbeat."""
-    return {"agents": list(_agents.values()), "count": len(_agents)}
+    tenant_id = str(user.get("tenant_id") or user["id"])
+    watchers = []
+    try:
+        from pkg.sites.store import get_site_store
+
+        for site in get_site_store().list_sites(tenant_id):
+            watchers.append(
+                {
+                    "agent_id": site["site_id"],
+                    "role": "watcher",
+                    "status": "online" if site.get("watcher_status") == "online" else site.get("watcher_status") or "pending",
+                    "last_heartbeat": site.get("last_seen"),
+                    "hostname": site.get("hostname"),
+                }
+            )
+    except Exception:
+        watchers = []
+    agents = list(_agents.values()) + watchers
+    return {"agents": agents, "count": len(agents)}
 
 
 @router.post("/register")

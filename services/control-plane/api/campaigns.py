@@ -12,7 +12,7 @@ from typing import Any, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 
 from deps import get_store, get_auth, get_audit
-from api.auth_deps import require_automation
+from api.auth_deps import require_automation, require_dashboard_user
 from pkg.core.identifiers import new_uuid, now_iso
 from pkg.core.models import AttackCampaign
 from pkg.core.validation import SchemaError, validate_instance
@@ -57,10 +57,14 @@ async def list_campaigns(
     status: Optional[str] = Query(None),
     severity: Optional[str] = Query(None),
     limit: int = Query(50, le=500),
+    user: dict = Depends(require_dashboard_user),
 ):
+    tenant_id = str(user.get("tenant_id") or user["id"])
     campaigns = [c for c in store.list_active()] if status in (None, "active") else []
     result = []
     for c in campaigns:
+        if c.tenant_id and c.tenant_id != tenant_id:
+            continue
         d = c.model_dump(mode="json", exclude_none=True)
         if severity and d.get("severity") != severity:
             continue
@@ -69,9 +73,10 @@ async def list_campaigns(
 
 
 @router.get("/{campaign_id}")
-async def get_campaign(campaign_id: str, store=Depends(get_store)):
+async def get_campaign(campaign_id: str, store=Depends(get_store), user: dict = Depends(require_dashboard_user)):
     campaign = store.get(campaign_id)
-    if campaign is None:
+    tenant_id = str(user.get("tenant_id") or user["id"])
+    if campaign is None or (campaign.tenant_id and campaign.tenant_id != tenant_id):
         raise HTTPException(status_code=404, detail="campaign not found")
     return campaign.model_dump(mode="json", exclude_none=True)
 
@@ -120,12 +125,30 @@ async def patch_campaign(
 
 
 @router.get("/{campaign_id}/timeline")
-async def campaign_timeline(campaign_id: str, store=Depends(get_store)):
-    if store.get(campaign_id) is None:
+async def campaign_timeline(campaign_id: str, store=Depends(get_store), user: dict = Depends(require_dashboard_user)):
+    campaign = store.get(campaign_id)
+    tenant_id = str(user.get("tenant_id") or user["id"])
+    if campaign is None or (campaign.tenant_id and campaign.tenant_id != tenant_id):
         raise HTTPException(status_code=404, detail="campaign not found")
-    events = store.events_for_campaign(campaign_id)
+    payload: list[dict[str, Any]] = []
+    try:
+        from pkg.sites.store import get_site_store
+
+        related = list(campaign.related_event_ids or [])
+        payload = get_site_store().events_by_ids(related)
+        site_id = (campaign.indicators or {}).get("site_id")
+        recent = get_site_store().recent_events(
+            tenant_id=tenant_id, site_id=site_id, minutes=60, limit=50
+        )
+        if len(recent) > len(payload):
+            payload = recent
+    except Exception:
+        payload = []
+    if not payload:
+        events = store.events_for_campaign(campaign.correlation_id)
+        payload = [e.model_dump(mode="json", exclude_none=True) for e in events]
     return {
         "campaign_id": campaign_id,
-        "events": [e.model_dump(mode="json", exclude_none=True) for e in events],
-        "count": len(events),
+        "events": payload,
+        "count": len(payload),
     }

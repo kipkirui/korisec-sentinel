@@ -98,6 +98,20 @@ require_automation = require_scope("automation")
 require_admin = require_scope("*")
 
 
+async def require_operator(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
+):
+    """Operator API key only — not a dashboard JWT."""
+    api_key, user = _resolve(credentials)
+    if api_key is None or user is not None or not api_key.has_scope("*"):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="operator key required",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return {"api_key": api_key}
+
+
 def enforce_tenant_scope(ctx: dict, tenant_id: str) -> None:
     """JWT user or tenant-scoped automation key must match tenant_id."""
     user = ctx.get("user")
@@ -136,6 +150,7 @@ __all__ = [
     "require_scope",
     "require_automation",
     "require_admin",
+    "require_operator",
     "require_dashboard_user",
     "automation_context",
     "enforce_tenant_scope",
